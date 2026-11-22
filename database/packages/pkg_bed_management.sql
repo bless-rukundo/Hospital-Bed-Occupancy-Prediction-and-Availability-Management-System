@@ -78,7 +78,8 @@ CREATE OR REPLACE PACKAGE pkg_bed_management AS
     );
 
     -- Creates a HIGH_OCCUPANCY alert for every department at/above its threshold that has no
-    -- OPEN one yet. Called by trg_high_occupancy_alert and by set_alert_threshold.
+    -- OPEN one yet, and resolves OPEN ones for departments back below their threshold.
+    -- Called by trg_high_occupancy_alert and by set_alert_threshold.
     PROCEDURE check_high_occupancy;
 END pkg_bed_management;
 /
@@ -502,6 +503,19 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
 
     PROCEDURE check_high_occupancy IS
     BEGIN
+        -- Close alerts whose department is back below its threshold. Otherwise a stale OPEN
+        -- alert would block the next real one (only one OPEN alert per department is allowed).
+        UPDATE capacity_alerts ca
+           SET alert_status   = 'RESOLVED',
+               resolved_at    = SYSTIMESTAMP,
+               resolved_by_id = pkg_security.current_user_id
+         WHERE ca.alert_type = 'HIGH_OCCUPANCY'
+           AND ca.alert_status = 'OPEN'
+           AND EXISTS (SELECT 1
+                         FROM v_bed_summary s
+                        WHERE s.department_id = ca.department_id
+                          AND NVL(s.occupancy_pct, 0) < s.alert_threshold_pct);
+
         FOR d IN (SELECT s.department_id, s.department_name, s.occupancy_pct,
                          s.occupied_beds, s.total_beds, s.alert_threshold_pct
                     FROM v_bed_summary s
