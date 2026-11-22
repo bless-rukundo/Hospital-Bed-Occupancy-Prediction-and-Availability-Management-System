@@ -70,6 +70,7 @@ PROMPT [HBOPAMS] Creating triggers...
 @@triggers/trg_validate_admission_bed.sql
 @@triggers/trg_bed_stats_quality.sql
 @@triggers/trg_forecast_capacity_alert.sql
+@@triggers/trg_high_occupancy_alert.sql
 
 PROMPT [HBOPAMS] Schema installation completed successfully.
 PROMPT [HBOPAMS] Next: @@demo_data/seed_admin_user.sql, run pkg_rem20_load.run_full_load, @@staging/stg_kaggle_ext.sql and pkg_kaggle_load.run_full_load, then the demo scripts (see INSTALLATION.md)

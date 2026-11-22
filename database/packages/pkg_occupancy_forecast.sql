@@ -156,8 +156,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_occupancy_forecast AS
         generate(p_user_id, p_year * 12, p_year * 12 + 11, 0, NULL);
         v_rows := SQL%ROWCOUNT;
 
-        INSERT INTO audit_log (entity_name, entity_id, action_name, details)
-        VALUES ('OCCUPANCY_FORECASTS', p_year, 'BACKTEST',
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'OCCUPANCY_FORECASTS', p_year, 'BACKTEST',
                 'User ' || p_user_id || ' back-tested ' || p_year || ': ' || v_rows || ' predictions stored.');
         COMMIT;
     END run_backtest;
@@ -214,8 +214,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_occupancy_forecast AS
         generate(p_user_id, v_last + 1, v_last + 1, 1, v_method);
         v_rows := SQL%ROWCOUNT;
 
-        INSERT INTO audit_log (entity_name, entity_id, action_name, details)
-        VALUES ('OCCUPANCY_FORECASTS', v_last + 1, 'FORECAST',
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'OCCUPANCY_FORECASTS', v_last + 1, 'FORECAST',
                 'User ' || p_user_id || ' forecast ' || TRUNC((v_last + 1) / 12) || '-'
                 || LPAD(MOD(v_last + 1, 12) + 1, 2, '0') || ' with ' || v_method
                 || ': ' || v_rows || ' ward predictions.');

@@ -6,6 +6,9 @@ CREATE INDEX ix_request_status ON admission_requests(department_id, request_stat
 CREATE INDEX ix_alert_open ON capacity_alerts(department_id, alert_status);
 CREATE UNIQUE INDEX uq_active_admission_bed
     ON admissions (CASE WHEN admission_status = 'ADMITTED' THEN bed_id END);
+-- Business rule 4: a patient can have only one active (ADMITTED) bed assignment.
+CREATE UNIQUE INDEX uq_active_admission_patient
+    ON admissions (CASE WHEN admission_status = 'ADMITTED' THEN patient_id END);
 
 -- REM-20 history: foreign-key lookups and time-series queries.
 CREATE INDEX ix_hospitals_sss ON hospitals(sss_code);

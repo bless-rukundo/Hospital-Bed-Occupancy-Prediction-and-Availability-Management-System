@@ -58,6 +58,7 @@ ALTER TABLE bed_status_history ADD CONSTRAINT ck_history_old_status CHECK (old_s
 ALTER TABLE bed_status_history ADD CONSTRAINT ck_history_new_status CHECK (new_status IN ('AVAILABLE', 'OCCUPIED', 'CLEANING', 'MAINTENANCE'));
 
 ALTER TABLE audit_log ADD PRIMARY KEY (audit_id);
+ALTER TABLE audit_log ADD CONSTRAINT fk_audit_user FOREIGN KEY (app_user_id) REFERENCES app_users(user_id);
 
 ALTER TABLE capacity_alerts ADD PRIMARY KEY (alert_id);
 ALTER TABLE capacity_alerts ADD CONSTRAINT fk_alert_department FOREIGN KEY (department_id) REFERENCES departments(department_id);

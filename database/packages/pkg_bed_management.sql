@@ -41,8 +41,29 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
     ) AS
         v_bed_id     beds.bed_id%TYPE;
         v_bed_status beds.bed_status%TYPE;
+        v_active     PLS_INTEGER;
+        v_dept_count PLS_INTEGER;
     BEGIN
+        -- Everything this procedure changes is undone if any later step fails.
+        SAVEPOINT before_admit;
         pkg_security.assert_role(p_user_id, 'NURSE');
+
+        -- Without this check an unknown department would be reported as "no available bed".
+        SELECT COUNT(*) INTO v_dept_count FROM departments WHERE department_id = p_department_id;
+        IF v_dept_count = 0 THEN
+            RAISE_APPLICATION_ERROR(-20006, 'Department ' || p_department_id || ' does not exist.');
+        END IF;
+
+        -- Business rule 4 (clear message; the unique index uq_active_admission_patient
+        -- is the final guarantee, even for concurrent sessions).
+        SELECT COUNT(*) INTO v_active
+          FROM admissions
+         WHERE patient_id = p_patient_id
+           AND admission_status = 'ADMITTED';
+        IF v_active > 0 THEN
+            RAISE_APPLICATION_ERROR(-20015, 'This patient already has an active bed assignment.');
+        END IF;
+
         -- Find a candidate. The next SELECT locks it, so two sessions cannot claim it.
         BEGIN
             SELECT bed_id
@@ -84,8 +105,12 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
            SET bed_status = 'OCCUPIED', last_status_at = SYSTIMESTAMP
          WHERE bed_id = v_bed_id;
 
-        INSERT INTO audit_log (entity_name, entity_id, action_name, details)
-        VALUES ('ADMISSIONS', p_admission_id, 'ADMIT', 'Assigned bed ' || v_bed_id);
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'ADMISSIONS', p_admission_id, 'ADMIT', 'Assigned bed ' || v_bed_id);
+    EXCEPTION
+        WHEN OTHERS THEN
+            ROLLBACK TO before_admit;   -- no half-finished admission, bed change or audit row
+            RAISE;
     END admit_patient;
 
     PROCEDURE discharge_patient (
@@ -114,8 +139,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
            SET bed_status = 'CLEANING', last_status_at = SYSTIMESTAMP
          WHERE bed_id = v_bed_id;
 
-        INSERT INTO audit_log (entity_name, entity_id, action_name, details)
-        VALUES ('ADMISSIONS', p_admission_id, 'DISCHARGE', 'Bed ' || v_bed_id || ' moved to CLEANING');
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'ADMISSIONS', p_admission_id, 'DISCHARGE', 'Bed ' || v_bed_id || ' moved to CLEANING');
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
             RAISE_APPLICATION_ERROR(-20012, 'Active admission not found.');
@@ -137,8 +162,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
             RAISE_APPLICATION_ERROR(-20013, 'Only a CLEANING bed can be marked AVAILABLE.');
         END IF;
 
-        INSERT INTO audit_log (entity_name, entity_id, action_name, details)
-        VALUES ('BEDS', p_bed_id, 'CLEAN_CONFIRMED', 'Confirmed by staff ' || p_confirmed_by_staff_id);
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'BEDS', p_bed_id, 'CLEAN_CONFIRMED', 'Confirmed by staff ' || p_confirmed_by_staff_id);
     END mark_bed_clean;
 
     FUNCTION department_occupancy_pct (

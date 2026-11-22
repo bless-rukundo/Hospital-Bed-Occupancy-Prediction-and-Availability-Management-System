@@ -5,5 +5,6 @@ CREATE TABLE audit_log (
     action_name VARCHAR2(30) NOT NULL,
     action_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
     db_user VARCHAR2(128) DEFAULT USER NOT NULL,
+    app_user_id NUMBER,   -- HBOPAMS user who performed the action
     details VARCHAR2(1000)
 );

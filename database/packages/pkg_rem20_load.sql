@@ -522,8 +522,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_rem20_load AS
                load_status        = 'COMPLETED'
          WHERE load_run_id = p_load_run_id;
 
-        INSERT INTO audit_log (entity_name, entity_id, action_name, details)
-        VALUES ('DATA_LOAD_RUNS', p_load_run_id, 'REM20_LOAD',
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'DATA_LOAD_RUNS', p_load_run_id, 'REM20_LOAD',
                 'User ' || p_user_id || ' loaded REM-20: ' || v_source || ' source rows, '
                 || v_loaded || ' loaded, ' || v_rejected || ' rejected.');
         COMMIT;
@@ -562,8 +562,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_rem20_load AS
         DELETE FROM functional_areas;
         DELETE FROM stg_rem20;
 
-        INSERT INTO audit_log (entity_name, entity_id, action_name, details)
-        VALUES ('BED_MONTHLY_STATS', 0, 'REM20_RESET',
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'BED_MONTHLY_STATS', 0, 'REM20_RESET',
                 'User ' || p_user_id || ' removed all loaded REM-20 data.');
         COMMIT;
     END reset_rem20;
