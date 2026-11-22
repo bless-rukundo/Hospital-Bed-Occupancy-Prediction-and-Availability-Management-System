@@ -6,7 +6,7 @@ Each marking item, the evidence for it, and its status. Every item is demonstrat
 |---:|---|---|
 | 2 Proposal | Approved HBOPAMS proposal | Approved |
 | 5 Database design | 20+ related tables with PK/FK/check/unique constraints, ERD | Tables and constraints done; ERD to draw |
-| 12 PL/SQL, rules, access | Packages, procedures, functions, explicit cursors, custom exceptions, `BULK COLLECT`/`FORALL`, role checks in every action, 4+ automatic triggers, audit history | Mostly done; Receptionist/Doctor/Administrator procedures to add |
+| 12 PL/SQL, rules, access | Packages, procedures, functions, explicit cursors, custom exceptions, `BULK COLLECT`/`FORALL`, role checks in every action, 4+ automatic triggers, audit history | Done: procedures for all 4 roles (Receptionist, Nurse, Doctor, Administrator), each protected by `pkg_security` |
 | 5 Real data | Source link, external + staging tables, PL/SQL cleaning, rejected-row table, load report | Done for REM-20; Kaggle load to add |
 | 4 Answers/prediction | Question views, charts, three findings, two forecast methods with MAE/RMSE, forecast used for alerts | Views and PL/SQL forecast done; Python ML model, charts and findings to add |
 | 3 Ask your system | AI reads only approved views; cannot change data or invent answers | To build |
