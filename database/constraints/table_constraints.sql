@@ -88,6 +88,16 @@ ALTER TABLE functional_areas ADD CONSTRAINT ck_area_age_range CHECK (min_age >= 
 ALTER TABLE stg_rem20 ADD CONSTRAINT pk_stg_rem20 PRIMARY KEY (stg_row_id);
 ALTER TABLE stg_rem20 ADD CONSTRAINT fk_stg_rem20_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
 
+-- ===== Kaggle raw staging (one row per source line, linked to its load run) =====
+ALTER TABLE stg_kaggle_patients ADD CONSTRAINT pk_stg_kaggle_patients PRIMARY KEY (stg_row_id);
+ALTER TABLE stg_kaggle_patients ADD CONSTRAINT fk_stg_kaggle_patients_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+ALTER TABLE stg_kaggle_services_weekly ADD CONSTRAINT pk_stg_kaggle_services PRIMARY KEY (stg_row_id);
+ALTER TABLE stg_kaggle_services_weekly ADD CONSTRAINT fk_stg_kaggle_services_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+ALTER TABLE stg_kaggle_staff ADD CONSTRAINT pk_stg_kaggle_staff PRIMARY KEY (stg_row_id);
+ALTER TABLE stg_kaggle_staff ADD CONSTRAINT fk_stg_kaggle_staff_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+ALTER TABLE stg_kaggle_schedule ADD CONSTRAINT pk_stg_kaggle_schedule PRIMARY KEY (stg_row_id);
+ALTER TABLE stg_kaggle_schedule ADD CONSTRAINT fk_stg_kaggle_schedule_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+
 ALTER TABLE bed_monthly_stats ADD CONSTRAINT pk_bed_monthly_stats PRIMARY KEY (stat_id);
 ALTER TABLE bed_monthly_stats ADD CONSTRAINT uq_bed_monthly_stats UNIQUE (hospital_code, area_code, stat_year, stat_month);
 ALTER TABLE bed_monthly_stats ADD CONSTRAINT fk_stats_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);

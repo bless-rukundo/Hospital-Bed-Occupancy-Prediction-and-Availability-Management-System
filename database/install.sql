@@ -33,6 +33,7 @@ PROMPT [HBOPAMS] Creating tables...
 @@tables/bed_monthly_stats.sql
 @@tables/occupancy_forecasts.sql
 @@staging/stg_rem20.sql
+@@staging/stg_kaggle.sql
 
 PROMPT [HBOPAMS] Creating constraints and indexes...
 @@constraints/table_constraints.sql

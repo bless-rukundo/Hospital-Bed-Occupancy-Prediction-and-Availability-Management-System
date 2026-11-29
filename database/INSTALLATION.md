@@ -17,9 +17,14 @@ GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE,
 -- Folder the external table reads the REM-20 CSV from
 CREATE OR REPLACE DIRECTORY rem20_dir AS 'C:\hbopams_data';
 GRANT READ, WRITE ON DIRECTORY rem20_dir TO hbopams;
+
+-- Folder the external tables read the Kaggle CSVs from (same folder is fine)
+CREATE OR REPLACE DIRECTORY kaggle_dir AS 'C:\hbopams_data';
+GRANT READ, WRITE ON DIRECTORY kaggle_dir TO hbopams;
 ```
 
-Copy `indicadores_rem20_20260725.csv` into `C:\hbopams_data`. Use a plain folder, not OneDrive:
+Copy `indicadores_rem20_20260725.csv` and the four Kaggle files (`patients.csv`,
+`services_weekly.csv`, `staff.csv`, `staff_schedule.csv`) into `C:\hbopams_data`. Use a plain folder, not OneDrive:
 the Oracle service may not be able to read OneDrive folders.
 
 ## 2. Create the schema objects (as HBOPAMS)
@@ -42,6 +47,19 @@ sqlplus hbopams/your_password@localhost:1521/XEPDB1 @staging/stg_rem20_ext.sql
 ```
 
 Check: `SELECT COUNT(*) FROM stg_rem20_ext;` must return 169555.
+
+Then create the Kaggle external tables (the script prints the four row counts at the end:
+1000, 208, 110 and 6552):
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @staging/stg_kaggle_ext.sql
+```
+
+Already installed before the Kaggle staging tables existed? Add them without reinstalling:
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_kaggle_staging.sql
+```
 
 ## 3. Load data and run the demo (as HBOPAMS, from the `database` folder)
 
