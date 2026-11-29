@@ -2,6 +2,14 @@
 
 30 tables and 44 foreign keys, generated from the live HBOPAMS schema (`hbopams_erd.csv`). External tables (they only read CSV files) and `BK_*` backup tables are not shown.
 
+## Main diagram (Chen notation, one image)
+
+![HBOPAMS ER diagram in Chen notation](erd_chen.png)
+
+Green rectangle = entity (table). Pink oval = attribute; the underlined one is the primary key. Blue diamond = relationship (a foreign key); `1` and `n` on its lines give the cardinality, for example one ROOM *contains* n BEDS. Each entity shows its key and its most important attributes; every column is in `hbopams_erd.csv` and in the detailed diagrams below. Source: `erd_chen.dot`, made by `python docs/erd/generate_chen.py`.
+
+## Detailed diagrams (crow's foot notation, every column)
+
 **How to read it (crow's foot notation):** each box is a table with its columns and data types; `PK` = primary key, `FK` = foreign key, `UK` = unique key. Each line is a foreign key, labelled with the foreign-key column.
 
 | Symbol | Meaning |
