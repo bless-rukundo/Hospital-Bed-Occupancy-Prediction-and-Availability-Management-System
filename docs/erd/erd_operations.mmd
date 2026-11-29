@@ -1,0 +1,131 @@
+erDiagram
+    PATIENTS ||--o{ ADMISSIONS : "patient_id"
+    DEPARTMENTS ||--o{ ADMISSIONS : "department_id"
+    BEDS |o--o{ ADMISSIONS : "bed_id"
+    STAFF |o--o{ ADMISSIONS : "admitted_by_staff_id"
+    STAFF |o--o{ ADMISSIONS : "discharge_recorded_by_id"
+    PATIENTS ||--o{ ADMISSION_REQUESTS : "patient_id"
+    DEPARTMENTS ||--o{ ADMISSION_REQUESTS : "department_id"
+    APP_USERS ||--o{ ADMISSION_REQUESTS : "requested_by_user_id"
+    APP_USERS |o--o{ ADMISSION_REQUESTS : "reviewed_by_user_id"
+    STAFF ||--o| APP_USERS : "staff_id"
+    APP_USERS |o--o{ AUDIT_LOG : "app_user_id"
+    ROOMS ||--o{ BEDS : "room_id"
+    BEDS ||--o{ BED_STATUS_HISTORY : "bed_id"
+    STAFF |o--o{ BED_STATUS_HISTORY : "changed_by_staff_id"
+    DEPARTMENTS ||--o{ CAPACITY_ALERTS : "department_id"
+    APP_USERS |o--o{ CAPACITY_ALERTS : "resolved_by_id"
+    HOSPITALS |o--o{ DEPARTMENTS : "hospital_code"
+    FUNCTIONAL_AREAS |o--o{ DEPARTMENTS : "area_code"
+    DEPARTMENTS ||--o{ ROOMS : "department_id"
+    DEPARTMENTS |o--o{ STAFF : "department_id"
+    APP_USERS ||--o{ USER_ROLES : "user_id"
+    APP_USERS |o--o{ USER_ROLES : "assigned_by_id"
+    DEPARTMENTS {
+        NUMBER department_id PK
+        VARCHAR2(100) department_name UK
+        NUMBER alert_threshold_pct
+        VARCHAR2(10) hospital_code FK
+        VARCHAR2(5) area_code FK
+    }
+    ROOMS {
+        NUMBER room_id PK
+        NUMBER department_id FK, UK
+        VARCHAR2(20) room_number UK
+        VARCHAR2(30) room_type
+    }
+    BEDS {
+        NUMBER bed_id PK
+        NUMBER room_id FK
+        VARCHAR2(30) bed_code UK
+        VARCHAR2(20) bed_status
+        TIMESTAMP(6) last_status_at
+    }
+    BED_STATUS_HISTORY {
+        NUMBER bed_status_history_id PK
+        NUMBER bed_id FK
+        VARCHAR2(20) old_status
+        VARCHAR2(20) new_status
+        TIMESTAMP(6) changed_at
+        NUMBER changed_by_staff_id FK
+        VARCHAR2(300) change_reason
+    }
+    PATIENTS {
+        NUMBER patient_id PK
+        VARCHAR2(30) hospital_number UK
+        VARCHAR2(80) first_name
+        VARCHAR2(80) last_name
+        DATE date_of_birth
+        VARCHAR2(20) sex
+        VARCHAR2(30) phone_number
+        TIMESTAMP(6) created_at
+    }
+    ADMISSION_REQUESTS {
+        NUMBER request_id PK
+        NUMBER patient_id FK
+        NUMBER department_id FK
+        NUMBER requested_by_user_id FK
+        TIMESTAMP(6) requested_at
+        VARCHAR2(15) priority_level
+        VARCHAR2(20) request_status
+        NUMBER reviewed_by_user_id FK
+        TIMESTAMP(6) reviewed_at
+        VARCHAR2(500) review_note
+    }
+    ADMISSIONS {
+        NUMBER admission_id PK
+        NUMBER patient_id FK
+        NUMBER department_id FK
+        NUMBER bed_id FK
+        NUMBER admitted_by_staff_id FK
+        TIMESTAMP(6) admitted_at
+        DATE expected_discharge_date
+        TIMESTAMP(6) discharged_at
+        NUMBER discharge_recorded_by_id FK
+        VARCHAR2(20) admission_status
+        VARCHAR2(1000) notes
+    }
+    STAFF {
+        NUMBER staff_id PK
+        NUMBER department_id FK
+        VARCHAR2(30) employee_number UK
+        VARCHAR2(80) first_name
+        VARCHAR2(80) last_name
+        VARCHAR2(30) staff_role
+        CHAR(1) active_flag
+    }
+    APP_USERS {
+        NUMBER user_id PK
+        NUMBER staff_id FK, UK
+        VARCHAR2(60) username UK
+        CHAR(1) active_flag
+        TIMESTAMP(6) created_at
+    }
+    USER_ROLES {
+        NUMBER user_role_id PK
+        NUMBER user_id FK, UK
+        VARCHAR2(30) role_name UK
+        TIMESTAMP(6) assigned_at
+        NUMBER assigned_by_id FK
+    }
+    AUDIT_LOG {
+        NUMBER audit_id PK
+        VARCHAR2(50) entity_name
+        NUMBER entity_id
+        VARCHAR2(30) action_name
+        TIMESTAMP(6) action_at
+        VARCHAR2(128) db_user
+        VARCHAR2(1000) details
+        NUMBER app_user_id FK
+    }
+    CAPACITY_ALERTS {
+        NUMBER alert_id PK
+        NUMBER department_id FK
+        VARCHAR2(30) alert_type
+        NUMBER occupancy_pct
+        VARCHAR2(20) alert_status
+        TIMESTAMP(6) created_at
+        TIMESTAMP(6) resolved_at
+        NUMBER resolved_by_id FK
+        VARCHAR2(500) alert_message
+    }

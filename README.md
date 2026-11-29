@@ -64,6 +64,7 @@ folder, then load the data and run the demo scripts.
 
 [database/LEARNING_GUIDE.md](database/LEARNING_GUIDE.md) explains the operational tables and constraints in plain language.
 [docs/DATA_PIPELINE.md](docs/DATA_PIPELINE.md) describes the Python cleaning of the Kaggle files.
+[docs/erd/ERD.md](docs/erd/ERD.md) shows the entity relationship diagrams (30 tables, 44 foreign keys) and why each table exists.
 
 ## Folder map
 
