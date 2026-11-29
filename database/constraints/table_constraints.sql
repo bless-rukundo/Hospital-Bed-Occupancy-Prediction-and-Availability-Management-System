@@ -69,3 +69,48 @@ ALTER TABLE data_load_runs ADD PRIMARY KEY (load_run_id);
 ALTER TABLE data_load_runs ADD CONSTRAINT ck_load_status CHECK (load_status IN ('RUNNING', 'COMPLETED', 'FAILED'));
 ALTER TABLE rejected_data_rows ADD PRIMARY KEY (rejected_row_id);
 ALTER TABLE rejected_data_rows ADD CONSTRAINT fk_rejected_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+
+-- ===== REM-20 historical data (Chile MINSAL/DEIS) =====
+ALTER TABLE health_services ADD CONSTRAINT pk_health_services PRIMARY KEY (sss_code);
+
+ALTER TABLE hospitals ADD CONSTRAINT pk_hospitals PRIMARY KEY (hospital_code);
+ALTER TABLE hospitals ADD CONSTRAINT fk_hospital_sss FOREIGN KEY (sss_code) REFERENCES health_services(sss_code);
+ALTER TABLE hospitals ADD CONSTRAINT ck_hospital_years CHECK (first_year IS NULL OR last_year IS NULL OR first_year <= last_year);
+
+ALTER TABLE hospital_name_aliases ADD CONSTRAINT pk_hospital_name_aliases PRIMARY KEY (hospital_code, alias_name);
+ALTER TABLE hospital_name_aliases ADD CONSTRAINT fk_alias_hospital FOREIGN KEY (hospital_code) REFERENCES hospitals(hospital_code);
+ALTER TABLE hospital_name_aliases ADD CONSTRAINT ck_alias_years CHECK (first_seen_year <= last_seen_year);
+
+ALTER TABLE functional_areas ADD CONSTRAINT pk_functional_areas PRIMARY KEY (area_code);
+ALTER TABLE functional_areas ADD CONSTRAINT ck_area_care_level CHECK (care_level IN ('ADULT', 'PEDIATRIC', 'NEONATAL', 'OBSTETRIC', 'ICU', 'PSYCHIATRIC', 'OTHER'));
+ALTER TABLE functional_areas ADD CONSTRAINT ck_area_age_range CHECK (min_age >= 0 AND max_age <= 120 AND min_age <= max_age);
+
+ALTER TABLE stg_rem20 ADD CONSTRAINT pk_stg_rem20 PRIMARY KEY (stg_row_id);
+ALTER TABLE stg_rem20 ADD CONSTRAINT fk_stg_rem20_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT pk_bed_monthly_stats PRIMARY KEY (stat_id);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT uq_bed_monthly_stats UNIQUE (hospital_code, area_code, stat_year, stat_month);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT fk_stats_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT fk_stats_hospital FOREIGN KEY (hospital_code) REFERENCES hospitals(hospital_code);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT fk_stats_area FOREIGN KEY (area_code) REFERENCES functional_areas(area_code);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_month CHECK (stat_month BETWEEN 1 AND 12);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_year CHECK (stat_year BETWEEN 2000 AND 2100);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_non_negative CHECK (
+    occupied_bed_days >= 0 AND available_bed_days > 0 AND stay_days >= 0
+    AND discharges >= 0 AND deaths >= 0 AND transfers >= 0);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_deaths CHECK (deaths <= discharges);
+ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_quality_flag CHECK (quality_flag IN ('OK', 'LONG_STAY', 'OVER_CAPACITY', 'INCONSISTENT', 'OUTLIER', 'SUSPECT'));
+
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT pk_occupancy_forecasts PRIMARY KEY (forecast_id);
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT uq_occupancy_forecast UNIQUE (hospital_code, area_code, target_year, target_month, forecast_method);
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT fk_forecast_hospital FOREIGN KEY (hospital_code) REFERENCES hospitals(hospital_code);
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT fk_forecast_area FOREIGN KEY (area_code) REFERENCES functional_areas(area_code);
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT fk_forecast_user FOREIGN KEY (created_by_user_id) REFERENCES app_users(user_id);
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT ck_forecast_method CHECK (forecast_method IN ('MOVING_AVG_3', 'SEASONAL_TREND'));
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT ck_forecast_month CHECK (target_month BETWEEN 1 AND 12);
+ALTER TABLE occupancy_forecasts ADD CONSTRAINT ck_forecast_values CHECK (predicted_occupancy_pct >= 0 AND (actual_occupancy_pct IS NULL OR actual_occupancy_pct >= 0));
+
+-- Live wards linked to their real REM-20 hospital and ward type.
+ALTER TABLE departments ADD CONSTRAINT fk_department_hospital FOREIGN KEY (hospital_code) REFERENCES hospitals(hospital_code);
+ALTER TABLE departments ADD CONSTRAINT fk_department_area FOREIGN KEY (area_code) REFERENCES functional_areas(area_code);
+ALTER TABLE departments ADD CONSTRAINT ck_department_rem20_link CHECK ((hospital_code IS NULL AND area_code IS NULL) OR (hospital_code IS NOT NULL AND area_code IS NOT NULL));
