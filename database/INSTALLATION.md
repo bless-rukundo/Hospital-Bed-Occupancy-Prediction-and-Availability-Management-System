@@ -1,49 +1,85 @@
-# Install HBOPAMS database scripts
+# Install HBOPAMS
 
-## Before installing
+Tested on Oracle Database 21c XE (pluggable database `XEPDB1`).
 
-1. Create and connect with the dedicated Oracle schema named `HBOPAMS`. Do **not** connect as `SYSTEM`.
-2. Start from an empty HBOPAMS schema. These are create scripts, so rerunning them against existing objects will fail by design.
-3. Open a terminal in the project root.
+## 1. One-time DBA setup (as SYSTEM or `sqlplus / as sysdba`)
 
-## Install the schema
+Connect to the pluggable database `XEPDB1` (service name, not SID `XE`):
+
+```sql
+ALTER SESSION SET CONTAINER = XEPDB1;   -- only needed when connected as sysdba
+
+CREATE USER hbopams IDENTIFIED BY "ChooseAPassword"
+  DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
+GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE,
+      CREATE TRIGGER, CREATE SEQUENCE TO hbopams;
+
+-- Folder the external table reads the REM-20 CSV from
+CREATE OR REPLACE DIRECTORY rem20_dir AS 'C:\hbopams_data';
+GRANT READ, WRITE ON DIRECTORY rem20_dir TO hbopams;
+```
+
+Copy `indicadores_rem20_20260725.csv` into `C:\hbopams_data`. Use a plain folder, not OneDrive:
+the Oracle service may not be able to read OneDrive folders.
+
+## 2. Create the schema objects (as HBOPAMS)
+
+Run from **inside the `database` folder** (SQL*Plus cannot resolve the nested `@@` paths when the
+project path contains spaces and the script is started from the project root):
 
 ```powershell
-sqlplus HBOPAMS/your_password@localhost:1521/XEPDB1 @database/install.sql
+cd database
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @install.sql
 ```
 
-`install.sql` uses SQL*Plus `@@` commands, stops at the first operating-system or Oracle error, rolls back uncommitted DML, and checks that both the session user and current schema are `HBOPAMS`.
+`install.sql` checks that it runs as `HBOPAMS`, stops at the first error, and creates in order:
+tables → constraints and indexes → views → packages → triggers. It only works on an empty schema.
 
-It installs objects in this order:
+Then create the external table:
 
-1. Tables
-2. Constraints and indexes
-3. Views
-4. Security package, then bed-management package
-5. Triggers
-
-## Optional demo and verification
-
-After the schema installation succeeds, run these manually from the project root:
-
-```sql
-@database/demo_data/seed_demo_data.sql
-@database/tests/workflow_demo.sql
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @staging/stg_rem20_ext.sql
 ```
 
-Verify the objects and workflow with:
+Check: `SELECT COUNT(*) FROM stg_rem20_ext;` must return 169555.
+
+## 3. Load data and run the demo (as HBOPAMS, from the `database` folder)
 
 ```sql
-SELECT object_type, object_name, status
-  FROM user_objects
- WHERE object_name IN ('PKG_SECURITY', 'PKG_BED_MANAGEMENT',
-                       'TRG_BED_STATUS_HISTORY', 'TRG_VALIDATE_ADMISSION_BED',
-                       'V_BED_SUMMARY', 'V_CAPACITY_ALERTS')
- ORDER BY object_type, object_name;
+@demo_data/seed_admin_user.sql        -- creates data.admin (ADMINISTRATOR)
 
+SET SERVEROUTPUT ON
+DECLARE v_run NUMBER; BEGIN
+  pkg_rem20_load.run_full_load(1, v_run);     -- about 80 seconds
+  pkg_rem20_load.print_load_report(1, v_run);
+END;
+/
+
+@demo_data/seed_demo_data.sql         -- demo departments, beds, nurse, patient
+@demo_data/link_demo_departments.sql  -- link demo departments to real REM-20 wards
+
+BEGIN
+  pkg_occupancy_forecast.run_backtest(1, 2025);
+  pkg_occupancy_forecast.print_method_comparison(1, 2025);
+  pkg_occupancy_forecast.forecast_next_month(1);   -- raises forecast alerts
+END;
+/
+
+@tests/workflow_demo.sql              -- admission → discharge → cleaning lifecycle
+```
+
+User id `1` is `data.admin` when the scripts are run in this order on a fresh schema.
+
+## 4. Verify
+
+```sql
+SELECT object_type, status, COUNT(*) FROM user_objects GROUP BY object_type, status ORDER BY 1;
+SELECT * FROM data_load_runs;
+SELECT * FROM v_forecast_method_comparison;
+SELECT * FROM capacity_alerts;
 SELECT * FROM v_bed_summary ORDER BY department_name;
-SELECT * FROM bed_status_history ORDER BY changed_at;
 SELECT * FROM audit_log ORDER BY action_at;
 ```
 
-The test should show the controlled lifecycle `AVAILABLE → OCCUPIED → CLEANING → AVAILABLE`, plus history and audit records.
+All objects must be `VALID`. The workflow test shows the bed lifecycle
+`AVAILABLE → OCCUPIED → CLEANING → AVAILABLE` with history and audit rows.

@@ -1,63 +1,78 @@
-# Hospital Bed Occupancy Prediction and Availability Management System
+# Hospital Bed Occupancy Prediction and Availability Management System (HBOPAMS)
 
-This is a learning-focused prototype for managing hospital beds with Oracle SQL/PLSQL, then analysing the data with Python and presenting it in Streamlit.
+INSY 8311 Database Development with PL/SQL — final project prototype.
 
-## Build order
+HBOPAMS helps hospital staff manage bed availability and admission workflows, and uses
+real historical hospital data and predictions to plan capacity. Oracle Database is the
+source of truth; every business rule and permission check is enforced in PL/SQL.
 
-1. **Database foundation** — tables, keys, checks, views, and PL/SQL rules.
-2. **Operational workflow** — patients, admission, discharge, cleaning confirmation, alerts, audit trail.
-3. **Data pipeline** — clean a Kaggle dataset and load it into Oracle.
-4. **Dashboard and forecast** — display live capacity and estimate the next seven days.
-5. **Safe chatbot** — map approved question types to approved queries/procedures; never run unrestricted AI-generated SQL.
+> Prototype only, not a live hospital deployment. Operational records (patients, admissions,
+> beds) are demonstration data. Predictions are estimates and must never delay an emergency admission.
 
-## Current milestone: database foundation
+## Components
 
-The first script defines these ideas:
+| Component | What it does | Status |
+|---|---|---|
+| Operational bed management | Departments, rooms, beds, patients, staff, users, roles, admission requests, admissions; bed lifecycle `AVAILABLE → OCCUPIED → CLEANING → AVAILABLE`; capacity alerts; audit trail | Built |
+| Historical data — Chile REM-20 | Monthly occupied/available bed-days, discharges, deaths and transfers for every public hospital ward in Chile (2014–2026) | Loaded and cleaned |
+| Historical data — Kaggle hospital beds | Patient stays, weekly requests/admissions/refusals, staff and staff schedules (with staff identity matching) | Python cleaning done; Oracle load planned |
+| Prediction | Monthly ward occupancy forecast; methods compared with MAE/RMSE; forecasts raise capacity alerts | PL/SQL baseline methods built; Python ML model planned |
+| Analytics | English reporting views answering the project questions; charts and findings | Views built; charts planned |
+| AI assistant | Answers natural-language questions using only approved read-only views | Planned |
+| User interface | Calls the PL/SQL packages and shows their error messages | Planned |
 
-| Table | Why it exists |
+## Data sources
+
+| Source | Content | Rows | Link |
+|---|---|---|---|
+| Chile Ministry of Health (MINSAL/DEIS), REM-20 hospitalisation indicators | Monthly bed-days and outcomes per hospital ward, 2014-01 to 2026-09 | 169,555 | [datos.gob.cl](https://datos.gob.cl/dataset/indicadores-hospitalarios-rem20/resource/657cc933-eac8-4bfc-b004-c4d6dcd988a8) (Creative Commons Non-Commercial) |
+| Kaggle "Hospital bed management" | Patients, weekly service statistics, staff, staff schedules (synthetic) | ~7,870 | Kaggle |
+
+Each source keeps its own structure and origin. Historical data is stored separately from the
+operational tables; the two are connected only through reporting dimensions (for example, a
+department can be linked to a REM-20 hospital and ward type). Aggregate occupancy figures are never
+treated as individual bed or patient records.
+
+## Roles
+
+| Role | Can do |
 |---|---|
-| `departments` | Hospital units and their occupancy alert thresholds |
-| `patients` | Patient identity and contact data |
-| `staff`, `app_users`, `user_roles` | Employees, active application accounts, and database-enforced authorization |
-| `rooms` / `beds` | Physical capacity; each bed has a controlled status |
-| `admissions` | A patient's stay, including assignment and discharge dates |
-| `bed_status_history` | Historical record for reporting and auditing |
-| `audit_log` | Records sensitive operational changes |
-| `admission_requests`, `capacity_alerts` | Workflow queue and automatic capacity warnings |
-| `data_load_runs`, `rejected_data_rows` | Proof of clean/rejected real-data loading |
+| Administrator | Manage users, departments and settings; run data loads and forecasts; view audit and reports |
+| Receptionist | Register patients, check availability, create admission requests |
+| Nurse | Assign beds, discharge patients, update bed status, confirm cleaning |
+| Doctor | View patient and admission information, give discharge recommendations |
 
-### Run the script
+## Main database objects
 
-1. Create an Oracle schema/user for the project (do not use `SYSTEM` for application tables).
-2. Open a terminal in this folder and connect with SQL*Plus:
+- **Operational tables:** `departments`, `rooms`, `beds`, `patients`, `staff`, `app_users`, `user_roles`,
+  `admission_requests`, `admissions`, `bed_status_history`, `capacity_alerts`, `audit_log`
+- **Data loading:** `stg_rem20_ext` (external table), `stg_rem20` (staging), `data_load_runs`, `rejected_data_rows`
+- **REM-20 history:** `health_services`, `hospitals`, `hospital_name_aliases`, `functional_areas`,
+  `bed_monthly_stats`, `occupancy_forecasts`
+- **Packages:** `pkg_security`, `pkg_bed_management`, `pkg_rem20_load`, `pkg_occupancy_forecast`
+- **Triggers:** `trg_bed_status_history`, `trg_validate_admission_bed`, `trg_bed_stats_quality`,
+  `trg_forecast_capacity_alert`
+- **Reporting views:** `v_bed_summary`, `v_capacity_alerts`, `v_rem20_monthly`, `v_national_monthly_occupancy`,
+  `v_q1_top_occupancy_12m`, `v_q2_yearly_occupancy`, `v_q3_over_capacity`, `v_q4_ward_type_outcomes`,
+  `v_q5_occupancy_forecast`, `v_forecast_method_comparison`
 
-   ```powershell
-   sqlplus hbopams/your_password@localhost:1521/XEPDB1
-   ```
+## Install
 
-3. Execute:
+See [database/INSTALLATION.md](database/INSTALLATION.md). In short: create the `HBOPAMS` schema and the
+`REM20_DIR` directory as a DBA, run `database/install.sql` as `HBOPAMS` from inside the `database`
+folder, then load the data and run the demo scripts.
 
-   ```sql
-   @database/install.sql
-   ```
-
-4. Check the setup:
-
-   ```sql
-   SELECT * FROM v_bed_summary;
-   ```
-
-See [database/INSTALLATION.md](database/INSTALLATION.md) for the dependency-safe installation order and verification queries. [database/LEARNING_GUIDE.md](database/LEARNING_GUIDE.md) explains the relationships and constraints in plain language.
+[database/LEARNING_GUIDE.md](database/LEARNING_GUIDE.md) explains the operational tables and constraints in plain language.
+[docs/DATA_PIPELINE.md](docs/DATA_PIPELINE.md) describes the Python cleaning of the Kaggle files.
 
 ## Folder map
 
 ```text
-database/       Oracle DDL, PL/SQL packages, seed data
-data/           Raw Kaggle files (not committed) and cleaned exports
-app/            Streamlit interface
-prediction/     Forecasting and evaluation code
-chatbot/        Safe intent-to-query mapping
-docs/           Diagrams and project report material
+database/       Oracle DDL, PL/SQL packages, triggers, views, staging, demo data
+data/raw/       Source files (not committed): REM-20 CSV and Kaggle files
+src/, tests/    Python cleaning pipeline for the Kaggle files and its tests
+prediction/     Forecasting and evaluation code (planned)
+chatbot/        Read-only AI assistant (planned)
+app/            User interface (planned)
+docs/           Pipeline notes, rubric plan, report material
 ```
-
-> This is a prototype. Use synthetic/de-identified data only; never upload real patient data to an external AI service.
