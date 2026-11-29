@@ -13,3 +13,7 @@ __pycache__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node (app/api, app/web)
+node_modules/
+dist/
