@@ -18,3 +18,8 @@ CREATE INDEX ix_stg_kaggle_staff_load ON stg_kaggle_staff(load_run_id, source_ro
 CREATE INDEX ix_stg_kaggle_schedule_load ON stg_kaggle_schedule(load_run_id, source_row_number);
 CREATE INDEX ix_forecast_area ON occupancy_forecasts(area_code);
 CREATE INDEX ix_department_rem20 ON departments(hospital_code, area_code);
+
+-- Kaggle history: per-service queries and the staff identity review.
+CREATE INDEX ix_kaggle_stay_service ON kaggle_patient_stays(service);
+CREATE INDEX ix_kaggle_identity_status ON kaggle_schedule_identities(match_status);
+CREATE INDEX ix_kaggle_identity_staff ON kaggle_schedule_identities(matched_staff_id);

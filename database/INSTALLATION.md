@@ -17,11 +17,9 @@ GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE,
 -- Folder the external table reads the REM-20 CSV from
 CREATE OR REPLACE DIRECTORY rem20_dir AS 'C:\hbopams_data';
 GRANT READ, WRITE ON DIRECTORY rem20_dir TO hbopams;
-
--- Folder the external tables read the Kaggle CSVs from (same folder is fine)
-CREATE OR REPLACE DIRECTORY kaggle_dir AS 'C:\hbopams_data';
-GRANT READ, WRITE ON DIRECTORY kaggle_dir TO hbopams;
 ```
+
+The Kaggle external tables read from the same `rem20_dir` folder, so no second directory is needed.
 
 Copy `indicadores_rem20_20260725.csv` and the four Kaggle files (`patients.csv`,
 `services_weekly.csv`, `staff.csv`, `staff_schedule.csv`) into `C:\hbopams_data`. Use a plain folder, not OneDrive:

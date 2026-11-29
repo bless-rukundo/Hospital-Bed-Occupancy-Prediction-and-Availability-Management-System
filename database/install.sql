@@ -32,6 +32,11 @@ PROMPT [HBOPAMS] Creating tables...
 @@tables/functional_areas.sql
 @@tables/bed_monthly_stats.sql
 @@tables/occupancy_forecasts.sql
+@@tables/kaggle_staff.sql
+@@tables/kaggle_patient_stays.sql
+@@tables/kaggle_service_weeks.sql
+@@tables/kaggle_schedule_identities.sql
+@@tables/kaggle_staff_schedule.sql
 @@staging/stg_rem20.sql
 @@staging/stg_kaggle.sql
 
@@ -50,12 +55,15 @@ PROMPT [HBOPAMS] Creating reporting views...
 @@views/v_q4_ward_type_outcomes.sql
 @@views/v_forecast_method_comparison.sql
 @@views/v_q5_occupancy_forecast.sql
+@@views/v_kaggle_service_demand.sql
+@@views/v_kaggle_staff_identity_review.sql
 
 PROMPT [HBOPAMS] Creating security and business packages...
 @@security/pkg_security.sql
 @@packages/pkg_bed_management.sql
 @@packages/pkg_rem20_load.sql
 @@packages/pkg_occupancy_forecast.sql
+@@packages/pkg_kaggle_load.sql
 
 PROMPT [HBOPAMS] Creating triggers...
 @@triggers/trg_bed_status_history.sql
@@ -64,5 +72,5 @@ PROMPT [HBOPAMS] Creating triggers...
 @@triggers/trg_forecast_capacity_alert.sql
 
 PROMPT [HBOPAMS] Schema installation completed successfully.
-PROMPT [HBOPAMS] Next: @@demo_data/seed_admin_user.sql, run pkg_rem20_load.run_full_load, then the demo scripts (see INSTALLATION.md)
+PROMPT [HBOPAMS] Next: @@demo_data/seed_admin_user.sql, run pkg_rem20_load.run_full_load, @@staging/stg_kaggle_ext.sql and pkg_kaggle_load.run_full_load, then the demo scripts (see INSTALLATION.md)
 EXIT SUCCESS

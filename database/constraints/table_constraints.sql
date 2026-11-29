@@ -120,6 +120,49 @@ ALTER TABLE occupancy_forecasts ADD CONSTRAINT ck_forecast_method CHECK (forecas
 ALTER TABLE occupancy_forecasts ADD CONSTRAINT ck_forecast_month CHECK (target_month BETWEEN 1 AND 12);
 ALTER TABLE occupancy_forecasts ADD CONSTRAINT ck_forecast_values CHECK (predicted_occupancy_pct >= 0 AND (actual_occupancy_pct IS NULL OR actual_occupancy_pct >= 0));
 
+-- ===== Kaggle historical data (hospital bed management, synthetic) =====
+-- Primary keys first, because the foreign keys below point at them.
+ALTER TABLE kaggle_staff ADD CONSTRAINT pk_kaggle_staff PRIMARY KEY (source_staff_id);
+ALTER TABLE kaggle_staff ADD CONSTRAINT ck_kaggle_staff_role CHECK (staff_role IN ('doctor', 'nurse', 'nursing_assistant'));
+ALTER TABLE kaggle_staff ADD CONSTRAINT ck_kaggle_staff_service CHECK (service IN ('ICU', 'emergency', 'general_medicine', 'surgery'));
+ALTER TABLE kaggle_staff ADD CONSTRAINT fk_kaggle_staff_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+
+ALTER TABLE kaggle_patient_stays ADD CONSTRAINT pk_kaggle_patient_stays PRIMARY KEY (source_patient_id);
+ALTER TABLE kaggle_patient_stays ADD CONSTRAINT ck_kaggle_stay_age CHECK (age BETWEEN 0 AND 120);
+ALTER TABLE kaggle_patient_stays ADD CONSTRAINT ck_kaggle_stay_dates CHECK (departure_date >= arrival_date);
+ALTER TABLE kaggle_patient_stays ADD CONSTRAINT ck_kaggle_stay_satisfaction CHECK (satisfaction BETWEEN 0 AND 100);
+ALTER TABLE kaggle_patient_stays ADD CONSTRAINT ck_kaggle_stay_service CHECK (service IN ('ICU', 'emergency', 'general_medicine', 'surgery'));
+ALTER TABLE kaggle_patient_stays ADD CONSTRAINT fk_kaggle_stay_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+
+ALTER TABLE kaggle_service_weeks ADD CONSTRAINT pk_kaggle_service_weeks PRIMARY KEY (service, week_no);
+ALTER TABLE kaggle_service_weeks ADD CONSTRAINT ck_kaggle_week_service CHECK (service IN ('ICU', 'emergency', 'general_medicine', 'surgery'));
+ALTER TABLE kaggle_service_weeks ADD CONSTRAINT ck_kaggle_week_period CHECK (week_no BETWEEN 1 AND 53 AND month_no BETWEEN 1 AND 12);
+ALTER TABLE kaggle_service_weeks ADD CONSTRAINT ck_kaggle_week_counts CHECK (
+    available_beds >= 0 AND patients_admitted >= 0 AND patients_refused >= 0
+    AND patients_requested = patients_admitted + patients_refused);
+ALTER TABLE kaggle_service_weeks ADD CONSTRAINT ck_kaggle_week_scores CHECK (
+    patient_satisfaction BETWEEN 0 AND 100 AND staff_morale BETWEEN 0 AND 100);
+ALTER TABLE kaggle_service_weeks ADD CONSTRAINT fk_kaggle_week_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT pk_kaggle_schedule_identities PRIMARY KEY (source_staff_id);
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT ck_kaggle_identity_role CHECK (staff_role IN ('doctor', 'nurse', 'nursing_assistant'));
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT ck_kaggle_identity_service CHECK (service IN ('ICU', 'emergency', 'general_medicine', 'surgery'));
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT ck_kaggle_identity_match CHECK (
+    (match_status IN ('CANDIDATE', 'APPROVED') AND matched_staff_id IS NOT NULL)
+    OR (match_status IN ('PENDING', 'REJECTED') AND matched_staff_id IS NULL));
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT ck_kaggle_identity_review CHECK (
+    match_status IN ('CANDIDATE', 'PENDING') OR (reviewed_by_user_id IS NOT NULL AND reviewed_at IS NOT NULL));
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT fk_kaggle_identity_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT fk_kaggle_identity_staff FOREIGN KEY (matched_staff_id) REFERENCES kaggle_staff(source_staff_id);
+ALTER TABLE kaggle_schedule_identities ADD CONSTRAINT fk_kaggle_identity_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES app_users(user_id);
+
+ALTER TABLE kaggle_staff_schedule ADD CONSTRAINT pk_kaggle_staff_schedule PRIMARY KEY (schedule_id);
+ALTER TABLE kaggle_staff_schedule ADD CONSTRAINT uq_kaggle_schedule_week UNIQUE (source_staff_id, week_no);
+ALTER TABLE kaggle_staff_schedule ADD CONSTRAINT ck_kaggle_schedule_week CHECK (week_no BETWEEN 1 AND 53);
+ALTER TABLE kaggle_staff_schedule ADD CONSTRAINT ck_kaggle_schedule_present CHECK (present IN (0, 1));
+ALTER TABLE kaggle_staff_schedule ADD CONSTRAINT fk_kaggle_schedule_identity FOREIGN KEY (source_staff_id) REFERENCES kaggle_schedule_identities(source_staff_id);
+ALTER TABLE kaggle_staff_schedule ADD CONSTRAINT fk_kaggle_schedule_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
+
 -- Live wards linked to their real REM-20 hospital and ward type.
 ALTER TABLE departments ADD CONSTRAINT fk_department_hospital FOREIGN KEY (hospital_code) REFERENCES hospitals(hospital_code);
 ALTER TABLE departments ADD CONSTRAINT fk_department_area FOREIGN KEY (area_code) REFERENCES functional_areas(area_code);
