@@ -1,0 +1,76 @@
+erDiagram
+    direction LR
+    PATIENTS ||--o{ ADMISSIONS : "patient_id"
+    DEPARTMENTS ||--o{ ADMISSIONS : "department_id"
+    BEDS |o--o{ ADMISSIONS : "bed_id"
+    STAFF |o--o{ ADMISSIONS : "admitted_by_staff_id"
+    STAFF |o--o{ ADMISSIONS : "discharge_recorded_by_id"
+    PATIENTS ||--o{ ADMISSION_REQUESTS : "patient_id"
+    DEPARTMENTS ||--o{ ADMISSION_REQUESTS : "department_id"
+    APP_USERS ||--o{ ADMISSION_REQUESTS : "requested_by_user_id"
+    APP_USERS |o--o{ ADMISSION_REQUESTS : "reviewed_by_user_id"
+    STAFF ||--o| APP_USERS : "staff_id"
+    APP_USERS |o--o{ AUDIT_LOG : "app_user_id"
+    ROOMS ||--o{ BEDS : "room_id"
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS : "load_run_id"
+    HOSPITALS ||--o{ BED_MONTHLY_STATS : "hospital_code"
+    FUNCTIONAL_AREAS ||--o{ BED_MONTHLY_STATS : "area_code"
+    BEDS ||--o{ BED_STATUS_HISTORY : "bed_id"
+    STAFF |o--o{ BED_STATUS_HISTORY : "changed_by_staff_id"
+    DEPARTMENTS ||--o{ CAPACITY_ALERTS : "department_id"
+    APP_USERS |o--o{ CAPACITY_ALERTS : "resolved_by_id"
+    HOSPITALS |o--o{ DEPARTMENTS : "hospital_code"
+    FUNCTIONAL_AREAS |o--o{ DEPARTMENTS : "area_code"
+    HEALTH_SERVICES ||--o{ HOSPITALS : "sss_code"
+    HOSPITALS ||--o{ HOSPITAL_NAME_ALIASES : "hospital_code"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_PATIENT_STAYS : "load_run_id"
+    KAGGLE_STAFF |o--o{ KAGGLE_SCHEDULE_IDENTITIES : "matched_staff_id"
+    APP_USERS |o--o{ KAGGLE_SCHEDULE_IDENTITIES : "reviewed_by_user_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_SCHEDULE_IDENTITIES : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_SERVICE_WEEKS : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_STAFF : "load_run_id"
+    KAGGLE_SCHEDULE_IDENTITIES ||--o{ KAGGLE_STAFF_SCHEDULE : "source_staff_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_STAFF_SCHEDULE : "load_run_id"
+    HOSPITALS ||--o{ OCCUPANCY_FORECASTS : "hospital_code"
+    FUNCTIONAL_AREAS ||--o{ OCCUPANCY_FORECASTS : "area_code"
+    APP_USERS |o--o{ OCCUPANCY_FORECASTS : "created_by_user_id"
+    DATA_LOAD_RUNS ||--o{ REJECTED_DATA_ROWS : "load_run_id"
+    DEPARTMENTS ||--o{ ROOMS : "department_id"
+    DEPARTMENTS |o--o{ STAFF : "department_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_PATIENTS : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_SCHEDULE : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_SERVICES_WEEKLY : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_STAFF : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_REM20 : "load_run_id"
+    APP_USERS ||--o{ USER_ROLES : "user_id"
+    APP_USERS |o--o{ USER_ROLES : "assigned_by_id"
+    DEPARTMENTS
+    ROOMS
+    BEDS
+    BED_STATUS_HISTORY
+    PATIENTS
+    ADMISSION_REQUESTS
+    ADMISSIONS
+    STAFF
+    APP_USERS
+    USER_ROLES
+    AUDIT_LOG
+    CAPACITY_ALERTS
+    DATA_LOAD_RUNS
+    REJECTED_DATA_ROWS
+    STG_REM20
+    HEALTH_SERVICES
+    HOSPITALS
+    HOSPITAL_NAME_ALIASES
+    FUNCTIONAL_AREAS
+    BED_MONTHLY_STATS
+    OCCUPANCY_FORECASTS
+    STG_KAGGLE_PATIENTS
+    STG_KAGGLE_SERVICES_WEEKLY
+    STG_KAGGLE_STAFF
+    STG_KAGGLE_SCHEDULE
+    KAGGLE_STAFF
+    KAGGLE_PATIENT_STAYS
+    KAGGLE_SERVICE_WEEKS
+    KAGGLE_SCHEDULE_IDENTITIES
+    KAGGLE_STAFF_SCHEDULE

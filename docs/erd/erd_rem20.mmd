@@ -1,0 +1,113 @@
+erDiagram
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS : "load_run_id"
+    HOSPITALS ||--o{ BED_MONTHLY_STATS : "hospital_code"
+    FUNCTIONAL_AREAS ||--o{ BED_MONTHLY_STATS : "area_code"
+    HEALTH_SERVICES ||--o{ HOSPITALS : "sss_code"
+    HOSPITALS ||--o{ HOSPITAL_NAME_ALIASES : "hospital_code"
+    HOSPITALS ||--o{ OCCUPANCY_FORECASTS : "hospital_code"
+    FUNCTIONAL_AREAS ||--o{ OCCUPANCY_FORECASTS : "area_code"
+    APP_USERS |o--o{ OCCUPANCY_FORECASTS : "created_by_user_id"
+    DATA_LOAD_RUNS ||--o{ REJECTED_DATA_ROWS : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_REM20 : "load_run_id"
+    DATA_LOAD_RUNS {
+        NUMBER load_run_id PK
+        VARCHAR2(200) source_name
+        VARCHAR2(1000) source_url
+        TIMESTAMP(6) started_at
+        TIMESTAMP(6) completed_at
+        NUMBER source_row_count
+        NUMBER loaded_row_count
+        NUMBER rejected_row_count
+        VARCHAR2(20) load_status
+    }
+    REJECTED_DATA_ROWS {
+        NUMBER rejected_row_id PK
+        NUMBER load_run_id FK
+        NUMBER source_row_number
+        CLOB raw_record
+        VARCHAR2(1000) rejection_reason
+        TIMESTAMP(6) rejected_at
+    }
+    STG_REM20 {
+        NUMBER stg_row_id PK
+        NUMBER load_run_id FK
+        NUMBER source_row_number
+        VARCHAR2(30) periodo
+        VARCHAR2(30) tipo_pertenencia
+        VARCHAR2(30) cod_sss
+        VARCHAR2(200) glosa_sss
+        VARCHAR2(30) codigo_establecimiento
+        VARCHAR2(300) establecimiento
+        VARCHAR2(30) cod_area_funcional
+        VARCHAR2(300) area_funcional
+        VARCHAR2(30) mes
+        VARCHAR2(30) dias_camas_ocupadas
+        VARCHAR2(30) dias_camas_disponibles
+        VARCHAR2(30) dias_estada
+        VARCHAR2(30) numero_egresos
+        VARCHAR2(30) egresos_fallecidos
+        VARCHAR2(30) traslados
+        VARCHAR2(30) indice_ocupacional
+        VARCHAR2(30) promedio_camas_disponible
+        VARCHAR2(30) promedio_dias_estada
+        VARCHAR2(30) letalidad
+        VARCHAR2(30) indice_rotacion
+        TIMESTAMP(6) loaded_at
+    }
+    HEALTH_SERVICES {
+        VARCHAR2(3) sss_code PK
+        VARCHAR2(100) sss_name
+    }
+    HOSPITALS {
+        VARCHAR2(10) hospital_code PK
+        VARCHAR2(3) sss_code FK
+        VARCHAR2(200) hospital_name
+        NUMBER ownership_type
+        NUMBER first_year
+        NUMBER last_year
+    }
+    HOSPITAL_NAME_ALIASES {
+        VARCHAR2(10) hospital_code PK, FK
+        VARCHAR2(200) alias_name PK
+        NUMBER first_seen_year
+        NUMBER last_seen_year
+    }
+    FUNCTIONAL_AREAS {
+        VARCHAR2(5) area_code PK
+        VARCHAR2(150) area_name
+        VARCHAR2(20) care_level
+        NUMBER min_age
+        NUMBER max_age
+        VARCHAR2(150) area_name_en
+    }
+    BED_MONTHLY_STATS {
+        NUMBER stat_id PK
+        NUMBER load_run_id FK
+        VARCHAR2(10) hospital_code FK, UK
+        VARCHAR2(5) area_code FK, UK
+        NUMBER stat_year UK
+        NUMBER stat_month UK
+        NUMBER occupied_bed_days
+        NUMBER available_bed_days
+        NUMBER stay_days
+        NUMBER discharges
+        NUMBER deaths
+        NUMBER transfers
+        NUMBER avg_available_beds
+        NUMBER source_occupancy_pct
+        NUMBER occupancy_pct
+        VARCHAR2(20) quality_flag
+    }
+    OCCUPANCY_FORECASTS {
+        NUMBER forecast_id PK
+        VARCHAR2(10) hospital_code FK, UK
+        VARCHAR2(5) area_code FK, UK
+        NUMBER target_year UK
+        NUMBER target_month UK
+        VARCHAR2(20) forecast_method UK
+        NUMBER predicted_occupancy_pct
+        NUMBER actual_occupancy_pct
+        NUMBER abs_error
+        TIMESTAMP(6) created_at
+        NUMBER created_by_user_id FK
+    }

@@ -1,0 +1,114 @@
+erDiagram
+    DATA_LOAD_RUNS ||--o{ KAGGLE_PATIENT_STAYS : "load_run_id"
+    KAGGLE_STAFF |o--o{ KAGGLE_SCHEDULE_IDENTITIES : "matched_staff_id"
+    APP_USERS |o--o{ KAGGLE_SCHEDULE_IDENTITIES : "reviewed_by_user_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_SCHEDULE_IDENTITIES : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_SERVICE_WEEKS : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_STAFF : "load_run_id"
+    KAGGLE_SCHEDULE_IDENTITIES ||--o{ KAGGLE_STAFF_SCHEDULE : "source_staff_id"
+    DATA_LOAD_RUNS ||--o{ KAGGLE_STAFF_SCHEDULE : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_PATIENTS : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_SCHEDULE : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_SERVICES_WEEKLY : "load_run_id"
+    DATA_LOAD_RUNS ||--o{ STG_KAGGLE_STAFF : "load_run_id"
+    STG_KAGGLE_PATIENTS {
+        NUMBER stg_row_id PK
+        NUMBER load_run_id FK
+        NUMBER source_row_number
+        VARCHAR2(100) patient_id
+        VARCHAR2(200) name
+        VARCHAR2(100) age
+        VARCHAR2(100) arrival_date
+        VARCHAR2(100) departure_date
+        VARCHAR2(100) service
+        VARCHAR2(100) satisfaction
+        TIMESTAMP(6) loaded_at
+    }
+    STG_KAGGLE_SERVICES_WEEKLY {
+        NUMBER stg_row_id PK
+        NUMBER load_run_id FK
+        NUMBER source_row_number
+        VARCHAR2(100) week
+        VARCHAR2(100) month
+        VARCHAR2(100) service
+        VARCHAR2(100) available_beds
+        VARCHAR2(100) patients_request
+        VARCHAR2(100) patients_admitted
+        VARCHAR2(100) patients_refused
+        VARCHAR2(100) patient_satisfaction
+        VARCHAR2(100) staff_morale
+        VARCHAR2(100) event
+        TIMESTAMP(6) loaded_at
+    }
+    STG_KAGGLE_STAFF {
+        NUMBER stg_row_id PK
+        NUMBER load_run_id FK
+        NUMBER source_row_number
+        VARCHAR2(100) staff_id
+        VARCHAR2(200) staff_name
+        VARCHAR2(100) role
+        VARCHAR2(100) service
+        TIMESTAMP(6) loaded_at
+    }
+    STG_KAGGLE_SCHEDULE {
+        NUMBER stg_row_id PK
+        NUMBER load_run_id FK
+        NUMBER source_row_number
+        VARCHAR2(100) week
+        VARCHAR2(100) staff_id
+        VARCHAR2(200) staff_name
+        VARCHAR2(100) role
+        VARCHAR2(100) service
+        VARCHAR2(100) present
+        TIMESTAMP(6) loaded_at
+    }
+    KAGGLE_STAFF {
+        VARCHAR2(20) source_staff_id PK
+        VARCHAR2(100) staff_name
+        VARCHAR2(30) staff_role
+        VARCHAR2(30) service
+        NUMBER load_run_id FK
+    }
+    KAGGLE_PATIENT_STAYS {
+        VARCHAR2(20) source_patient_id PK
+        VARCHAR2(100) patient_name
+        NUMBER age
+        DATE arrival_date
+        DATE departure_date
+        VARCHAR2(30) service
+        NUMBER satisfaction
+        NUMBER length_of_stay_days
+        NUMBER load_run_id FK
+    }
+    KAGGLE_SERVICE_WEEKS {
+        VARCHAR2(30) service PK
+        NUMBER week_no PK
+        NUMBER month_no
+        NUMBER available_beds
+        NUMBER patients_requested
+        NUMBER patients_admitted
+        NUMBER patients_refused
+        NUMBER patient_satisfaction
+        NUMBER staff_morale
+        VARCHAR2(20) event_name
+        NUMBER load_run_id FK
+    }
+    KAGGLE_SCHEDULE_IDENTITIES {
+        VARCHAR2(20) source_staff_id PK
+        VARCHAR2(100) staff_name
+        VARCHAR2(30) staff_role
+        VARCHAR2(30) service
+        VARCHAR2(10) match_status
+        VARCHAR2(20) matched_staff_id FK
+        NUMBER reviewed_by_user_id FK
+        TIMESTAMP(6) reviewed_at
+        VARCHAR2(500) review_note
+        NUMBER load_run_id FK
+    }
+    KAGGLE_STAFF_SCHEDULE {
+        NUMBER schedule_id PK
+        VARCHAR2(20) source_staff_id FK, UK
+        NUMBER week_no UK
+        NUMBER present
+        NUMBER load_run_id FK
+    }

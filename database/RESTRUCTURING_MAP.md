@@ -1,6 +1,8 @@
-# Restructuring map and preserved backups
+# Restructuring map
 
-The exact original SQL files are preserved in `backups/original_sql/`. They must remain until approval of the new structure.
+The original SQL scripts were split into one file per object. The original files were removed
+from the working tree after the new structure was adopted; they remain available in Git history
+(commit `c005dfc`, folder `database/backups/original_sql/`).
 
 | Original file | New authoritative location(s) |
 |---|---|
@@ -10,6 +12,9 @@ The exact original SQL files are preserved in `backups/original_sql/`. They must
 | `03_seed_demo_data.sql` | `demo_data/seed_demo_data.sql` |
 | `04_workflow_demo.sql` | `tests/workflow_demo.sql` |
 
-`sequences/`, `functions/`, and `procedures/` contain documentation only. No standalone objects were created because the original implementation uses identity columns and a package as the unit of related business logic.
+`sequences/`, `functions/`, `procedures/` and `reports/` contain documentation only. No standalone
+objects were created there because the implementation uses identity columns, and related procedures
+and functions are grouped in packages.
 
-Future dataset work belongs in `staging/` and `data_loading/` without changing the current schema objects.
+Historical data work lives in `staging/` (raw copies of each source) and `packages/` (loading and
+cleaning packages such as `pkg_rem20_load`).

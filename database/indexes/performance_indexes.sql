@@ -6,3 +6,23 @@ CREATE INDEX ix_request_status ON admission_requests(department_id, request_stat
 CREATE INDEX ix_alert_open ON capacity_alerts(department_id, alert_status);
 CREATE UNIQUE INDEX uq_active_admission_bed
     ON admissions (CASE WHEN admission_status = 'ADMITTED' THEN bed_id END);
+-- Business rule 4: a patient can have only one active (ADMITTED) bed assignment.
+CREATE UNIQUE INDEX uq_active_admission_patient
+    ON admissions (CASE WHEN admission_status = 'ADMITTED' THEN patient_id END);
+
+-- REM-20 history: foreign-key lookups and time-series queries.
+CREATE INDEX ix_hospitals_sss ON hospitals(sss_code);
+CREATE INDEX ix_stats_area_period ON bed_monthly_stats(area_code, stat_year, stat_month);
+CREATE INDEX ix_stats_load ON bed_monthly_stats(load_run_id);
+CREATE INDEX ix_stg_rem20_load ON stg_rem20(load_run_id, source_row_number);
+CREATE INDEX ix_stg_kaggle_patients_load ON stg_kaggle_patients(load_run_id, source_row_number);
+CREATE INDEX ix_stg_kaggle_services_load ON stg_kaggle_services_weekly(load_run_id, source_row_number);
+CREATE INDEX ix_stg_kaggle_staff_load ON stg_kaggle_staff(load_run_id, source_row_number);
+CREATE INDEX ix_stg_kaggle_schedule_load ON stg_kaggle_schedule(load_run_id, source_row_number);
+CREATE INDEX ix_forecast_area ON occupancy_forecasts(area_code);
+CREATE INDEX ix_department_rem20 ON departments(hospital_code, area_code);
+
+-- Kaggle history: per-service queries and the staff identity review.
+CREATE INDEX ix_kaggle_stay_service ON kaggle_patient_stays(service);
+CREATE INDEX ix_kaggle_identity_status ON kaggle_schedule_identities(match_status);
+CREATE INDEX ix_kaggle_identity_staff ON kaggle_schedule_identities(matched_staff_id);
