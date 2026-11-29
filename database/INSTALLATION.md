@@ -71,6 +71,13 @@ DECLARE v_run NUMBER; BEGIN
 END;
 /
 
+DECLARE v_run NUMBER; BEGIN                 -- needs staging/stg_kaggle_ext.sql first
+  pkg_kaggle_load.run_full_load(1, 'https://www.kaggle.com/datasets/jaderz/hospital-beds-management', v_run);
+  COMMIT;
+  pkg_kaggle_load.print_load_report(1, v_run);
+END;
+/
+
 @demo_data/seed_demo_data.sql         -- demo departments, beds, nurse, patient
 @demo_data/link_demo_departments.sql  -- link demo departments to real REM-20 wards
 

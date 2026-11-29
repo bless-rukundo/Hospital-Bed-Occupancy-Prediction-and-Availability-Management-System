@@ -1,12 +1,15 @@
 -- pkg_kaggle_load: loads the four Kaggle "Hospital bed management" files into the KAGGLE_* tables.
 --
 -- Flow of run_full_load (only an ADMINISTRATOR may run it):
---   1. load_staff:         STG_KAGGLE_STAFF_EXT           -> KAGGLE_STAFF (first: schedule matching needs it)
---   2. load_patient_stays: STG_KAGGLE_PATIENTS_EXT        -> KAGGLE_PATIENT_STAYS
---   3. load_service_weeks: STG_KAGGLE_SERVICES_WEEKLY_EXT -> KAGGLE_SERVICE_WEEKS
---   4. load_schedule:      STG_KAGGLE_SCHEDULE_EXT        -> KAGGLE_SCHEDULE_IDENTITIES + KAGGLE_STAFF_SCHEDULE
---   Each procedure reads its file with BULK COLLECT, checks every row, FORALL-inserts the good
---   rows and writes bad rows to REJECTED_DATA_ROWS with every reason found. No row is lost.
+--   0. copy_to_staging: copy every line of the four files (external tables STG_KAGGLE_*_EXT)
+--      into the raw staging tables STG_KAGGLE_*, unchanged, with the load run and line number.
+--      This is the raw ("data lake") copy kept inside the database.
+--   1. load_staff:         STG_KAGGLE_STAFF           -> KAGGLE_STAFF (first: schedule matching needs it)
+--   2. load_patient_stays: STG_KAGGLE_PATIENTS        -> KAGGLE_PATIENT_STAYS
+--   3. load_service_weeks: STG_KAGGLE_SERVICES_WEEKLY -> KAGGLE_SERVICE_WEEKS
+--   4. load_schedule:      STG_KAGGLE_SCHEDULE        -> KAGGLE_SCHEDULE_IDENTITIES + KAGGLE_STAFF_SCHEDULE
+--   Each procedure reads its staging rows with BULK COLLECT, checks every row, FORALL-inserts the
+--   good rows and writes bad rows to REJECTED_DATA_ROWS with every reason found. No row is lost.
 --   5. Record the counts in DATA_LOAD_RUNS and write an AUDIT_LOG entry.
 --
 -- Staff identity review: the schedule file uses staff ids that do not match staff.csv.
@@ -105,13 +108,49 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
         g_rejected := g_rejected + 1;
     END reject;
 
+    -- ---------- step 0: raw copy ----------
+
+    -- Copies every line of the four files into the staging tables, unchanged.
+    -- Line 1 of each file is the header, so data starts at line 2. Returns the rows copied.
+    FUNCTION copy_to_staging (p_run IN NUMBER) RETURN NUMBER IS
+        v_total NUMBER := 0;
+    BEGIN
+        INSERT INTO stg_kaggle_staff (load_run_id, source_row_number, staff_id, staff_name, role, service)
+        SELECT p_run, ROWNUM + 1, staff_id, staff_name, role, service
+          FROM stg_kaggle_staff_ext;
+        v_total := v_total + SQL%ROWCOUNT;
+
+        INSERT INTO stg_kaggle_patients (load_run_id, source_row_number, patient_id, name, age,
+                                         arrival_date, departure_date, service, satisfaction)
+        SELECT p_run, ROWNUM + 1, patient_id, name, age, arrival_date, departure_date, service, satisfaction
+          FROM stg_kaggle_patients_ext;
+        v_total := v_total + SQL%ROWCOUNT;
+
+        INSERT INTO stg_kaggle_services_weekly (load_run_id, source_row_number, week, month, service,
+                                                available_beds, patients_request, patients_admitted,
+                                                patients_refused, patient_satisfaction, staff_morale, event)
+        SELECT p_run, ROWNUM + 1, week, month, service, available_beds, patients_request, patients_admitted,
+               patients_refused, patient_satisfaction, staff_morale, event
+          FROM stg_kaggle_services_weekly_ext;
+        v_total := v_total + SQL%ROWCOUNT;
+
+        INSERT INTO stg_kaggle_schedule (load_run_id, source_row_number, week, staff_id, staff_name,
+                                         role, service, present)
+        SELECT p_run, ROWNUM + 1, week, staff_id, staff_name, role, service, present
+          FROM stg_kaggle_schedule_ext;
+        v_total := v_total + SQL%ROWCOUNT;
+
+        RETURN v_total;
+    END copy_to_staging;
+
     -- ---------- one procedure per file ----------
 
     PROCEDURE load_staff (p_run IN NUMBER) IS
         -- Line numbers follow the file (line 1 is the header). dup_count finds repeated ids.
         CURSOR c_rows IS
             SELECT x.*, COUNT(*) OVER (PARTITION BY TRIM(x.staff_id)) AS dup_count
-              FROM (SELECT ROWNUM + 1 AS line_no, e.* FROM stg_kaggle_staff_ext e) x
+              FROM (SELECT s.source_row_number AS line_no, s.staff_id, s.staff_name, s.role, s.service
+                      FROM stg_kaggle_staff s WHERE s.load_run_id = p_run) x
              ORDER BY x.line_no;
         TYPE t_rows IS TABLE OF c_rows%ROWTYPE;
         v_rows t_rows;
@@ -152,7 +191,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
     PROCEDURE load_patient_stays (p_run IN NUMBER) IS
         CURSOR c_rows IS
             SELECT x.*, COUNT(*) OVER (PARTITION BY TRIM(x.patient_id)) AS dup_count
-              FROM (SELECT ROWNUM + 1 AS line_no, e.* FROM stg_kaggle_patients_ext e) x
+              FROM (SELECT s.source_row_number AS line_no, s.patient_id, s.name, s.age, s.arrival_date,
+                           s.departure_date, s.service, s.satisfaction
+                      FROM stg_kaggle_patients s WHERE s.load_run_id = p_run) x
              ORDER BY x.line_no;
         TYPE t_rows IS TABLE OF c_rows%ROWTYPE;
         v_rows t_rows;
@@ -209,7 +250,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
     PROCEDURE load_service_weeks (p_run IN NUMBER) IS
         CURSOR c_rows IS
             SELECT x.*, COUNT(*) OVER (PARTITION BY TRIM(x.service), TRIM(x.week)) AS dup_count
-              FROM (SELECT ROWNUM + 1 AS line_no, e.* FROM stg_kaggle_services_weekly_ext e) x
+              FROM (SELECT s.source_row_number AS line_no, s.week, s.month, s.service, s.available_beds,
+                           s.patients_request, s.patients_admitted, s.patients_refused,
+                           s.patient_satisfaction, s.staff_morale, s.event
+                      FROM stg_kaggle_services_weekly s WHERE s.load_run_id = p_run) x
              ORDER BY x.line_no;
         TYPE t_rows IS TABLE OF c_rows%ROWTYPE;
         v_rows t_rows;
@@ -278,7 +322,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
                    -- the same schedule id must always carry the same name, role and service
                    COUNT(DISTINCT TRIM(x.staff_name) || '|' || TRIM(x.role) || '|' || TRIM(x.service))
                        OVER (PARTITION BY TRIM(x.staff_id)) AS detail_versions
-              FROM (SELECT ROWNUM + 1 AS line_no, e.* FROM stg_kaggle_schedule_ext e) x
+              FROM (SELECT s.source_row_number AS line_no, s.week, s.staff_id, s.staff_name, s.role,
+                           s.service, s.present
+                      FROM stg_kaggle_schedule s WHERE s.load_run_id = p_run) x
              ORDER BY x.line_no;
         TYPE t_rows IS TABLE OF c_rows%ROWTYPE;
         v_rows t_rows;
@@ -364,6 +410,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
     ) IS
         v_existing NUMBER;
         v_loaded   NUMBER;
+        v_staged   NUMBER;
     BEGIN
         SAVEPOINT before_kaggle_load;
         pkg_security.assert_role(p_user_id, 'ADMINISTRATOR');
@@ -384,6 +431,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
 
         g_read := 0;
         g_rejected := 0;
+        v_staged := copy_to_staging(p_load_run_id);   -- step 0: raw copy of the four files
+        IF v_staged = 0 THEN
+            RAISE_APPLICATION_ERROR(-20302, 'No rows were read from the Kaggle files. Check the files in REM20_DIR.');
+        END IF;
         load_staff(p_load_run_id);          -- the staff master first: schedule matching needs it
         load_patient_stays(p_load_run_id);
         load_service_weeks(p_load_run_id);
@@ -427,6 +478,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
         DELETE FROM kaggle_staff;
         DELETE FROM kaggle_patient_stays;
         DELETE FROM kaggle_service_weeks;
+        DELETE FROM stg_kaggle_schedule;
+        DELETE FROM stg_kaggle_services_weekly;
+        DELETE FROM stg_kaggle_patients;
+        DELETE FROM stg_kaggle_staff;
         INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
         VALUES (p_user_id, 'KAGGLE_STAFF', 0, 'KAGGLE_RESET', 'User ' || p_user_id || ' removed the loaded Kaggle data.');
     EXCEPTION
@@ -449,6 +504,14 @@ CREATE OR REPLACE PACKAGE BODY pkg_kaggle_load AS
 
         line('Kaggle load run ' || v_run.load_run_id || ' - ' || v_run.load_status);
         line('Source: ' || v_run.source_url);
+        FOR r IN (SELECT (SELECT COUNT(*) FROM stg_kaggle_patients WHERE load_run_id = v_run.load_run_id)
+                       + (SELECT COUNT(*) FROM stg_kaggle_services_weekly WHERE load_run_id = v_run.load_run_id)
+                       + (SELECT COUNT(*) FROM stg_kaggle_staff WHERE load_run_id = v_run.load_run_id)
+                       + (SELECT COUNT(*) FROM stg_kaggle_schedule WHERE load_run_id = v_run.load_run_id) AS n
+                    FROM dual)
+        LOOP
+            line('Raw rows saved in staging (STG_KAGGLE_*): ' || r.n);
+        END LOOP;
         line('Rows read ' || v_run.source_row_count || ' = loaded ' || v_run.loaded_row_count
              || ' + rejected ' || v_run.rejected_row_count
              || CASE WHEN v_run.source_row_count = v_run.loaded_row_count + v_run.rejected_row_count
