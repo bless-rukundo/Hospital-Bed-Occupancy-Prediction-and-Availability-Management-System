@@ -1,13 +1,13 @@
 -- Adds the Kaggle raw staging tables to a database that was installed BEFORE they existed.
 -- A fresh install does not need this: install.sql already creates them.
--- Run as HBOPAMS from inside the database folder:
+-- Run as HBOPAMS from inside the database folder (the @ paths below are relative to it):
 --   sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_kaggle_staging.sql
 
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 SET DEFINE OFF
 
-@@../00_schema_guard.sql
-@@../staging/stg_kaggle.sql
+@00_schema_guard.sql
+@staging/stg_kaggle.sql
 
 -- Same constraints and indexes as in constraints/table_constraints.sql and indexes/performance_indexes.sql.
 ALTER TABLE stg_kaggle_patients ADD CONSTRAINT pk_stg_kaggle_patients PRIMARY KEY (stg_row_id);
