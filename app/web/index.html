@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HBOPAMS</title>
     <link rel="icon" href="data:," />
+    <script>
+      // Set light/dark before the page draws, so it does not flash white (same rule as src/theme.tsx).
+      try {
+        var t = localStorage.getItem("hbopams-theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

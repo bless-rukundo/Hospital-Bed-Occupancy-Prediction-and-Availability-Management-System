@@ -19,7 +19,7 @@ export async function getData(path: string): Promise<Row[]> {
   return handle<Row[]>(await fetch(`/api/${path}`));
 }
 
-export async function postAction(path: string, body: object = {}): Promise<{ message: string }> {
+export async function postAction(path: string, body: object = {}): Promise<{ message: string; id?: number }> {
   const response = await fetch(`/api/${path}`, {
     method: "POST",
     headers: {
@@ -28,5 +28,5 @@ export async function postAction(path: string, body: object = {}): Promise<{ mes
     },
     body: JSON.stringify(body),
   });
-  return handle<{ message: string }>(response);
+  return handle<{ message: string; id?: number }>(response);
 }

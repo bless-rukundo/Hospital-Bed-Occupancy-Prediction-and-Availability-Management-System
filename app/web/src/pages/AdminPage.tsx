@@ -1,64 +1,112 @@
 // Administrator work: users (activate / deactivate), alert thresholds, alerts and the audit log.
-import { Button, Card, ResultBox, Table, useAction, useData } from "../ui";
+import { Rich, useT } from "../i18n";
+import { Badge, Button, Card, HowItWorks, ResultBox, StatTile, Table, useAction, useData } from "../ui";
 
 export default function AdminPage({ onUsersChanged }: { onUsersChanged: () => void }) {
-  const { data, reload } = useData(["users", "departments", "alerts", "audit"]);
-  const { result, run } = useAction(() => {
+  const { t, tv, roles } = useT();
+  const { data, reload } = useData(["users", "departments", "rooms", "alerts", "audit"]);
+  const { result, run, busy, clear } = useAction(() => {
     reload();
     onUsersChanged();
   });
+  const users = data.users ?? [];
+  const alerts = data.alerts ?? [];
 
   return (
     <div className="space-y-4">
-      <ResultBox result={result} />
+      <ResultBox result={result} onClose={clear} />
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatTile label={t("admin.users")} value={users.length} />
+        <StatTile label={t("admin.active")} value={users.filter((u) => u.active_flag === "Y").length} tone="text-ok-ink" />
+        <StatTile label={t("admin.inactive")} value={users.filter((u) => u.active_flag === "N").length} hint={t("admin.inactiveHint")} tone="text-bad-ink" />
+        <StatTile label={t("admin.alerts")} value={alerts.length} hint={t("admin.alertsHint")} />
+      </div>
+
+      <HowItWorks>
+        <p><Rich text={t("admin.how1")} /></p>
+        <p>{t("admin.how2")}</p>
+        <p>{t("admin.how3")}</p>
+        <p>{t("admin.how4")}</p>
+        <p>{t("admin.how5")}</p>
+      </HowItWorks>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card title="Users" note="An inactive user can no longer do anything: Oracle refuses every action (ORA-20020).">
+        <Card title={t("admin.users")} role={tv("role", "ADMINISTRATOR")} note={t("admin.usersNote")}>
           <div className="space-y-2">
-            {(data.users ?? []).map((u) => (
-              <div key={String(u.user_id)} className="flex items-center gap-2 border-b border-black/5 pb-2 text-sm">
-                <span className="mr-auto">
-                  <strong>{u.username}</strong> · {u.roles} ·{" "}
-                  <span className={u.active_flag === "Y" ? "text-[#006c10]" : "text-red-700"}>
-                    {u.active_flag === "Y" ? "✓ active" : "✕ inactive"}
-                  </span>
+            {users.map((u) => (
+              <div key={String(u.user_id)} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+                <span className="mr-auto flex flex-wrap items-center gap-2">
+                  <strong>{u.username}</strong> <Badge tone="plain">{roles(u.roles)}</Badge>
+                  {u.active_flag === "Y" ? <Badge tone="ok">{t("admin.isActive")}</Badge> : <Badge tone="bad">{t("admin.isInactive")}</Badge>}
                 </span>
                 {u.active_flag === "Y"
-                  ? <Button kind="plain" onClick={() => run(`users/${u.user_id}/active`, { active: false })}>Deactivate</Button>
-                  : <Button onClick={() => run(`users/${u.user_id}/active`, { active: true })}>Activate</Button>}
+                  ? <Button kind="danger" disabled={busy} onClick={() => run(`users/${u.user_id}/active`, { active: false }, () => t("ok.userInactive", { id: u.username }))}>{t("admin.deactivate")}</Button>
+                  : <Button disabled={busy} onClick={() => run(`users/${u.user_id}/active`, { active: true }, () => t("ok.userActive", { id: u.username }))}>{t("admin.activate")}</Button>}
               </div>
             ))}
           </div>
         </Card>
 
-        <Card title="Alert thresholds" note="A HIGH_OCCUPANCY alert is created automatically (trigger) when a department reaches its threshold.">
+        <Card title={t("admin.thresholds")} role={tv("role", "ADMINISTRATOR")} note={t("admin.thresholdsNote")}>
           <div className="space-y-2">
             {(data.departments ?? []).map((d) => (
-              <form key={String(d.department_id)} className="flex items-center gap-2 border-b border-black/5 pb-2 text-sm"
+              <form key={String(d.department_id)} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
                 onSubmit={(e) => {
                   e.preventDefault();
                   const value = new FormData(e.currentTarget).get("threshold");
-                  run(`departments/${d.department_id}/threshold`, { threshold: Number(value) });
+                  run(`departments/${d.department_id}/threshold`, { threshold: Number(value) }, () => t("ok.threshold", { value: Number(value) }));
                 }}>
-                <span className="mr-auto"><strong>{d.department_name}</strong> · now {d.occupancy_pct}% occupied</span>
-                <input name="threshold" type="number" defaultValue={String(d.alert_threshold_pct)}
-                  className="w-20 rounded-md border border-black/15 px-2 py-1 text-right tabular-nums" />
+                <span className="mr-auto">
+                  <strong>{d.department_name}</strong>
+                  <span className="block text-xs text-muted">{t("admin.nowOccupied", { pct: d.occupancy_pct })}</span>
+                </span>
+                <input name="threshold" type="number" min={1} max={100} defaultValue={String(d.alert_threshold_pct)}
+                  className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-right tabular-nums text-ink" />
                 <span>%</span>
-                <Button type="submit" kind="plain">Save</Button>
+                <Button type="submit" kind="plain" disabled={busy}>{t("admin.save")}</Button>
               </form>
             ))}
           </div>
         </Card>
       </div>
 
-      <Card title="Capacity alerts" note="Created by the triggers trg_high_occupancy_alert and trg_forecast_capacity_alert.">
-        <Table rows={data.alerts ?? []} columns={[["alert_id", "ID"], ["created_at", "Created"], ["department_name", "Department"],
-          ["alert_type", "Type"], ["alert_status", "Status"], ["alert_message", "Message"]]} />
+      <Card title={t("admin.roomThresholds")} role={tv("role", "ADMINISTRATOR")} note={t("admin.roomThresholdsNote")}>
+        <div className="grid max-h-96 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+          {(data.rooms ?? []).map((r) => (
+            <form key={String(r.room_id)} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const value = Number(new FormData(e.currentTarget).get("threshold"));
+                run(`rooms/${r.room_id}/threshold`, { threshold: value },
+                  () => t("ok.roomThreshold", { room: r.room_number, value }));
+              }}>
+              <span className="mr-auto">
+                <strong>{r.room_number}</strong>{" "}
+                <Badge tone={r.room_state === "FULL" ? "bad" : r.room_state === "ALMOST_FULL" ? "warn" : "plain"}>
+                  {tv("roomState", r.room_state)}
+                </Badge>
+                <span className="block text-xs text-muted">
+                  {r.department_name} · {t("rooms.freeOf", { free: r.free_beds, total: r.total_beds })}
+                </span>
+              </span>
+              <input name="threshold" type="number" min={1} max={9} defaultValue={String(r.low_beds_threshold)}
+                aria-label={`${r.room_number}: ${t("admin.freeBeds")}`}
+                className="w-14 rounded-lg border border-line bg-surface px-2 py-1 text-right tabular-nums text-ink" />
+              <Button type="submit" kind="plain" disabled={busy}>{t("admin.save")}</Button>
+            </form>
+          ))}
+        </div>
       </Card>
 
-      <Card title="Audit log" note="Every important action, with the user who did it and the exact time (latest first).">
-        <Table rows={data.audit ?? []} columns={[["action_at", "Time"], ["username", "User"], ["action_name", "Action"],
-          ["entity_name", "Table"], ["entity_id", "Row ID"], ["details", "Details"]]} />
+      <Card title={t("admin.alerts")} note={t("admin.alertsNote")}>
+        <Table search rows={alerts} columns={[["alert_id", t("admin.colId")], ["created_at", t("admin.colCreated")], ["department_name", t("admin.colDepartment")], ["room_number", t("admin.colRoom")],
+          ["alert_type", t("admin.colType")], ["alert_status", t("admin.colStatus")], ["alert_message", t("admin.colMessage")]]} />
+      </Card>
+
+      <Card title={t("admin.audit")} note={t("admin.auditNote")}>
+        <Table search rows={data.audit ?? []} columns={[["action_at", t("admin.colTime")], ["username", t("admin.colUser")], ["action_name", t("admin.colAction")],
+          ["entity_name", t("admin.colTable")], ["entity_id", t("admin.colRowId")], ["details", t("admin.colDetails")]]} />
       </Card>
     </div>
   );

@@ -1,15 +1,15 @@
 // Daily work: the bed board, patients, admission requests and admissions.
 // Every button calls one PL/SQL procedure through the API; Oracle decides if it is allowed.
-import type { FormEvent } from "react";
-import { Button, Card, Field, ResultBox, Table, format, inputStyle, useAction, useData } from "../ui";
+// Texts follow the chosen language; the values sent to Oracle (AVAILABLE, EMERGENCY, FEMALE...) stay the same.
+import { useState, type FormEvent } from "react";
+import type { Row } from "../api";
+import { Rich, useT } from "../i18n";
+import RoomMap, { Legend } from "./RoomMap";
+import { Badge, Button, Card, Empty, Field, HowItWorks, ResultBox, StatTile, Table, format, inputStyle, useAction, useData } from "../ui";
 
-// Bed status colours always come with the status written as text (never colour alone).
-const statusStyle: Record<string, string> = {
-  AVAILABLE: "border-l-[#0aac23]",
-  OCCUPIED: "border-l-[#257de0]",
-  CLEANING: "border-l-[#fbb315]",
-  MAINTENANCE: "border-l-[#9c9c9c]",
-};
+const filters = ["ALL", "AVAILABLE", "OCCUPIED", "CLEANING"] as const;
+const sexes = ["FEMALE", "MALE", "OTHER", "UNKNOWN"];
+const priorities = ["ROUTINE", "URGENT", "EMERGENCY"];
 
 // Reads a submitted form as { fieldName: value }.
 function formValues(event: FormEvent<HTMLFormElement>) {
@@ -21,146 +21,227 @@ function formValues(event: FormEvent<HTMLFormElement>) {
 }
 
 export default function BedsPage() {
-  const { data, reload } = useData(["departments", "beds", "patients", "requests", "admissions"]);
-  const { result, run } = useAction(reload);
+  const { t, tv } = useT();
+  const { data, reload, loading } = useData(["departments", "beds", "patients", "requests", "admissions"]);
+  // Rooms are loaded on their own: if the room view is not installed yet, the rest of the page still works.
+  const roomData = useData(["rooms"]);
+  const { result, run, busy, clear } = useAction(() => {
+    reload();
+    roomData.reload();
+  });
+  const [filter, setFilter] = useState<(typeof filters)[number]>("ALL");
   const departments = data.departments ?? [];
   const beds = data.beds ?? [];
+  const rooms = roomData.data.rooms ?? [];
+  // Rooms in the reminder state: full rooms first, then the ones with the fewest free beds.
+  const reminders = rooms.filter((r) => r.room_state === "FULL" || r.room_state === "ALMOST_FULL")
+    .sort((a, b) => Number(a.free_beds) - Number(b.free_beds));
   const patients = data.patients ?? [];
   const pending = (data.requests ?? []).filter((r) => r.request_status === "PENDING");
   const active = (data.admissions ?? []).filter((a) => a.admission_status === "ADMITTED");
+  const count = (status: string) => beds.filter((b) => b.bed_status === status).length;
+  const working = t("common.working");
+  const reminderText = (r: Row) => {
+    const vars = { room: r.room_number, department: r.department_name, free: r.free_beds, total: r.total_beds,
+                   occupied: r.occupied_beds, cleaning: r.cleaning_beds };
+    if (r.room_state !== "FULL") return t("rooms.almostFull", vars);
+    return t(Number(r.cleaning_beds) > 0 ? "rooms.fullCleaning" : "rooms.full", vars);
+  };
 
   const patientOptions = patients.map((p) => (
     <option key={String(p.patient_id)} value={String(p.patient_id)}>
-      {p.first_name} {p.last_name} ({p.hospital_number}, age {p.age})
+      {t("beds.patientOption", { name: `${p.first_name} ${p.last_name}`, number: p.hospital_number, age: p.age })}
     </option>
   ));
   const departmentOptions = departments.map((d) => (
     <option key={String(d.department_id)} value={String(d.department_id)}>{d.department_name}</option>
   ));
 
+  if (loading) return <Empty>{t("beds.loading")}</Empty>;
+
   return (
     <div className="space-y-4">
-      <ResultBox result={result} />
+      <ResultBox result={result} onClose={clear} />
 
-      <Card title="Bed board" note="Live status of every bed. A bed in CLEANING must be confirmed clean by a nurse before it can be used again.">
-        <div className="grid gap-4 md:grid-cols-3">
-          {departments.map((d) => (
-            <div key={String(d.department_id)}>
-              <div className="mb-2 flex items-baseline justify-between">
-                <h3 className="font-semibold">{d.department_name}</h3>
-                <span className="text-sm tabular-nums text-[#666666]">
-                  {d.occupied_beds}/{d.total_beds} occupied · {d.occupancy_pct}% (alert at {d.alert_threshold_pct}%)
-                </span>
-              </div>
-              <div className="space-y-2">
-                {beds.filter((b) => b.department_id === d.department_id).map((b) => (
-                  <div key={String(b.bed_id)}
-                    className={`flex items-center justify-between rounded-md border border-black/10 border-l-4 bg-white px-3 py-2 ${statusStyle[String(b.bed_status)] ?? ""}`}>
-                    <div>
-                      <div className="text-sm font-medium">{b.bed_code} <span className="font-normal text-[#666666]">· {b.bed_status}</span></div>
-                      {b.patient_name && <div className="text-xs text-[#666666]">{b.patient_name}</div>}
-                    </div>
-                    {b.bed_status === "CLEANING" && (
-                      <Button kind="plain" onClick={() => run(`beds/${b.bed_id}/clean`)}>Mark clean</Button>
-                    )}
-                  </div>
-                ))}
-              </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatTile label={t("beds.tileBeds")} value={beds.length} hint={t("beds.tileBedsHint", { rooms: rooms.length, count: departments.length })} />
+        <StatTile label={t("status.AVAILABLE")} value={count("AVAILABLE")} hint={t("beds.tileAvailableHint")} tone="text-ok-ink" />
+        <StatTile label={t("status.OCCUPIED")} value={count("OCCUPIED")} hint={t("beds.tileOccupiedHint", { count: active.length })} tone="text-accent-text" />
+        <StatTile label={t("status.CLEANING")} value={count("CLEANING")} hint={t("beds.tileCleaningHint")} tone="text-warn-ink" />
+        <StatTile label={t("beds.tileWaiting")} value={pending.length} hint={t("beds.tileWaitingHint")} />
+      </div>
+
+      <HowItWorks title={t("beds.howTitle")}>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li><Rich text={t("beds.how1")} /></li>
+          <li><Rich text={t("beds.how2")} /></li>
+          <li><Rich text={t("beds.how3")} /></li>
+          <li><Rich text={t("beds.how4")} /></li>
+          <li><Rich text={t("beds.how5")} /></li>
+          <li><Rich text={t("beds.how6")} /></li>
+        </ol>
+        <p className="text-muted">{t("beds.howTry")}</p>
+      </HowItWorks>
+
+      {!roomData.error && <Card title={t("rooms.remindersTitle")} note={t("rooms.remindersNote")}>
+        {reminders.length === 0 ? <Empty>{t("rooms.noReminders")}</Empty> : (
+          <ul className="space-y-2">
+            {reminders.map((r) => {
+              const full = r.room_state === "FULL";
+              return (
+                <li key={String(r.room_id)} role="alert"
+                  className={`flex flex-wrap items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
+                    full ? "border-bad-line bg-bad-bg text-bad-ink" : "border-warn-line bg-warn-bg text-warn-ink"}`}>
+                  <span aria-hidden>{full ? "⛔" : "⚠️"}</span>
+                  <span className="mr-auto">{reminderText(r)}</span>
+                  {r.open_alert_id && <span className="text-xs opacity-80">{t("rooms.alertNo", { id: r.open_alert_id })}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>}
+
+      <Card title={t("beds.board")} note={t("beds.boardNote")}
+        right={
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t("beds.showBeds")}>
+            {filters.map((f) => (
+              <button key={f} onClick={() => setFilter(f)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  filter === f ? "bg-accent text-white" : "bg-surface-2 text-ink hover:bg-line"}`}>
+                {f === "ALL" ? t("beds.filterAll", { count: beds.length }) : t("beds.filterOne", { status: tv("status", f), count: count(f) })}
+              </button>
+            ))}
+          </div>
+        }>
+        {roomData.error ? (
+          <p className="rounded-xl border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn-ink">{t("rooms.missing")}</p>
+        ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <Legend />
+              <span className="text-xs text-muted">👆 {t("rooms.clickHint")}</span>
             </div>
-          ))}
-        </div>
+            <RoomMap departments={departments} rooms={rooms} beds={beds} filter={filter} busy={busy}
+              onClean={(b) => run(`beds/${b.bed_id}/clean`, {}, () => t("ok.clean", { id: b.bed_code }))} />
+            <p className="mt-3 text-xs text-muted">ℹ️ {t("rooms.source")}</p>
+          </>
+        )}
       </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card title="1. Register a patient" note="Receptionist">
+        <Card title={t("beds.registerTitle")} role={tv("role", "RECEPTIONIST")} note={t("beds.registerNote")}>
           <form className="space-y-2" onSubmit={(e) => {
             const v = formValues(e);
             run("patients", { hospitalNumber: v.hospitalNumber, firstName: v.firstName, lastName: v.lastName,
-                              dateOfBirth: v.dateOfBirth, sex: v.sex });
+                              dateOfBirth: v.dateOfBirth, sex: v.sex }, (id) => t("ok.patient", { id }));
           }}>
-            <Field label="Hospital number"><input name="hospitalNumber" className={inputStyle} /></Field>
-            <Field label="First name"><input name="firstName" className={inputStyle} /></Field>
-            <Field label="Last name"><input name="lastName" className={inputStyle} /></Field>
-            <Field label="Date of birth"><input name="dateOfBirth" type="date" className={inputStyle} /></Field>
-            <Field label="Sex">
+            <Field label={t("beds.hospitalNumber")}>
+              <input name="hospitalNumber" required placeholder={t("beds.hospitalNumberExample")} className={inputStyle} />
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={t("beds.firstName")}><input name="firstName" required className={inputStyle} /></Field>
+              <Field label={t("beds.lastName")}><input name="lastName" required className={inputStyle} /></Field>
+            </div>
+            <Field label={t("beds.dateOfBirth")} hint={t("beds.dateOfBirthHint")}>
+              <input name="dateOfBirth" type="date" required className={inputStyle} />
+            </Field>
+            <Field label={t("beds.sex")}>
               <select name="sex" className={inputStyle} defaultValue="UNKNOWN">
-                <option>FEMALE</option><option>MALE</option><option>OTHER</option><option>UNKNOWN</option>
+                {sexes.map((s) => <option key={s} value={s}>{tv("sex", s)}</option>)}
               </select>
             </Field>
-            <Button type="submit">Register</Button>
+            <Button type="submit" disabled={busy}>{busy ? working : t("beds.register")}</Button>
           </form>
         </Card>
 
-        <Card title="2. Ask for a bed" note="Receptionist: the request waits for a nurse">
+        <Card title={t("beds.requestTitle")} role={tv("role", "RECEPTIONIST")} note={t("beds.requestNote")}>
           <form className="space-y-2" onSubmit={(e) => {
             const v = formValues(e);
-            run("requests", { patientId: Number(v.patientId), departmentId: Number(v.departmentId), priority: v.priority });
+            run("requests", { patientId: Number(v.patientId), departmentId: Number(v.departmentId), priority: v.priority },
+              (id) => t("ok.request", { id }));
           }}>
-            <Field label="Patient"><select name="patientId" className={inputStyle}>{patientOptions}</select></Field>
-            <Field label="Department"><select name="departmentId" className={inputStyle}>{departmentOptions}</select></Field>
-            <Field label="Priority">
+            <Field label={t("beds.patient")}><select name="patientId" className={inputStyle}>{patientOptions}</select></Field>
+            <Field label={t("beds.department")}><select name="departmentId" className={inputStyle}>{departmentOptions}</select></Field>
+            <Field label={t("beds.priority")}>
               <select name="priority" className={inputStyle}>
-                <option>ROUTINE</option><option>URGENT</option><option>EMERGENCY</option>
+                {priorities.map((p) => <option key={p} value={p}>{tv("priority", p)}</option>)}
               </select>
             </Field>
-            <Button type="submit">Send request</Button>
+            <Button type="submit" disabled={busy}>{busy ? working : t("beds.sendRequest")}</Button>
           </form>
         </Card>
 
-        <Card title="3. Admit directly" note="Nurse: Oracle picks a free bed and checks the patient's age">
+        <Card title={t("beds.admitTitle")} role={tv("role", "NURSE")} note={t("beds.admitNote")}>
           <form className="space-y-2" onSubmit={(e) => {
             const v = formValues(e);
-            run("admissions", { patientId: Number(v.patientId), departmentId: Number(v.departmentId) });
+            run("admissions", { patientId: Number(v.patientId), departmentId: Number(v.departmentId) },
+              (id) => t("ok.admitted", { id }));
           }}>
-            <Field label="Patient"><select name="patientId" className={inputStyle}>{patientOptions}</select></Field>
-            <Field label="Department"><select name="departmentId" className={inputStyle}>{departmentOptions}</select></Field>
-            <Button type="submit">Admit</Button>
+            <Field label={t("beds.patient")}><select name="patientId" className={inputStyle}>{patientOptions}</select></Field>
+            <Field label={t("beds.department")} hint={t("beds.admitHint")}>
+              <select name="departmentId" className={inputStyle}>{departmentOptions}</select>
+            </Field>
+            <Button type="submit" disabled={busy}>{busy ? working : t("beds.admit")}</Button>
           </form>
         </Card>
       </div>
 
-      <Card title="Waiting requests" note="Nurse: approve (admits the patient to a free bed) or reject with a reason">
-        {pending.length === 0 ? <p className="text-sm text-[#666666]">No waiting requests.</p> : (
+      <Card title={t("beds.waitingTitle")} role={tv("role", "NURSE")} note={t("beds.waitingNote")}>
+        {pending.length === 0 ? <Empty>{t("beds.noWaiting")}</Empty> : (
           <div className="space-y-2">
             {pending.map((r) => (
-              <div key={String(r.request_id)} className="flex flex-wrap items-center gap-2 border-b border-black/5 pb-2 text-sm">
+              <div key={String(r.request_id)} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
                 <span className="mr-auto">
-                  #{r.request_id} · <strong>{r.patient_name}</strong> → {r.department_name} · {r.priority_level} · {format(r.requested_at)}
+                  <span className="text-muted">#{r.request_id}</span> <strong>{r.patient_name}</strong> → {r.department_name}{" "}
+                  <Badge tone={r.priority_level === "EMERGENCY" ? "bad" : r.priority_level === "URGENT" ? "warn" : "plain"}>
+                    {tv("priority", r.priority_level)}
+                  </Badge>
+                  <span className="block text-xs text-muted">{t("beds.asked", { time: format(r.requested_at) })}</span>
                 </span>
-                <Button onClick={() => run(`requests/${r.request_id}/approve`)}>Approve</Button>
-                <Button kind="plain" onClick={() => {
-                  const reason = window.prompt("Why is this request rejected?");
-                  if (reason !== null) run(`requests/${r.request_id}/reject`, { reason });
-                }}>Reject</Button>
+                <Button disabled={busy}
+                  onClick={() => run(`requests/${r.request_id}/approve`, {}, (id) => t("ok.approved", { id }))}>
+                  {t("beds.approve")}
+                </Button>
+                <Button kind="danger" disabled={busy} onClick={() => {
+                  const reason = window.prompt(t("beds.rejectPrompt"));
+                  if (reason !== null) run(`requests/${r.request_id}/reject`, { reason }, () => t("ok.rejected", { id: r.request_id }));
+                }}>{t("beds.reject")}</Button>
               </div>
             ))}
           </div>
         )}
       </Card>
 
-      <Card title="Patients in a bed now" note="Doctor: recommend discharge. Nurse: discharge (the bed goes to CLEANING).">
-        {active.length === 0 ? <p className="text-sm text-[#666666]">No patient is admitted.</p> : (
+      <Card title={t("beds.inBedTitle")} role={t("beds.inBedRoles")} note={t("beds.inBedNote")}>
+        {active.length === 0 ? <Empty>{t("beds.noneAdmitted")}</Empty> : (
           <div className="space-y-2">
             {active.map((a) => (
-              <div key={String(a.admission_id)} className="flex flex-wrap items-center gap-2 border-b border-black/5 pb-2 text-sm">
+              <div key={String(a.admission_id)} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
                 <span className="mr-auto">
-                  #{a.admission_id} · <strong>{a.patient_name}</strong> · {a.department_name} bed {a.bed_code} · since {format(a.admitted_at)}
-                  {a.notes && <span className="block text-xs text-[#666666]">Notes: {a.notes}</span>}
+                  <span className="text-muted">#{a.admission_id}</span> <strong>{a.patient_name}</strong> ·{" "}
+                  {t("beds.inBed", { department: a.department_name, bed: a.bed_code })}
+                  <span className="block text-xs text-muted">{t("beds.since", { time: format(a.admitted_at) })}</span>
+                  {a.notes && <span className="block text-xs text-muted">{t("beds.doctorNote", { note: a.notes })}</span>}
                 </span>
-                <Button kind="plain" onClick={() => {
-                  const note = window.prompt("Doctor's note for the discharge:");
-                  if (note !== null) run(`admissions/${a.admission_id}/recommend`, { note });
-                }}>Recommend discharge</Button>
-                <Button onClick={() => run(`admissions/${a.admission_id}/discharge`)}>Discharge</Button>
+                <Button kind="plain" disabled={busy} onClick={() => {
+                  const note = window.prompt(t("beds.notePrompt"));
+                  if (note !== null) run(`admissions/${a.admission_id}/recommend`, { note }, () => t("ok.recommended", { id: a.admission_id }));
+                }}>{t("beds.recommend")}</Button>
+                <Button disabled={busy}
+                  onClick={() => run(`admissions/${a.admission_id}/discharge`, {}, () => t("ok.discharged", { id: a.admission_id }))}>
+                  {t("beds.discharge")}
+                </Button>
               </div>
             ))}
           </div>
         )}
       </Card>
 
-      <Card title="Patients">
-        <Table rows={patients} columns={[["patient_id", "ID"], ["hospital_number", "Hospital no."], ["first_name", "First name"],
-          ["last_name", "Last name"], ["age", "Age"], ["sex", "Sex"]]} />
+      <Card title={t("beds.patientsTitle")} note={t("beds.patientsNote")}>
+        <Table search rows={patients.map((p) => ({ ...p, sex: tv("sex", p.sex) }))}
+          columns={[["patient_id", t("beds.colId")], ["hospital_number", t("beds.colHospitalNo")], ["first_name", t("beds.firstName")],
+            ["last_name", t("beds.lastName")], ["age", t("beds.colAge")], ["sex", t("beds.sex")]]} />
       </Card>
     </div>
   );

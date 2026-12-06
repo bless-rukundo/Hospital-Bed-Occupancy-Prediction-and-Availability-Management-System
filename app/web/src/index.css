@@ -1,7 +1,88 @@
 @import "tailwindcss";
 
+/* Colour tokens. Light is the default; dark is used when <html data-theme="dark"> (see theme.tsx).
+   Pages use these names (bg-surface, text-muted, border-line, ...) instead of fixed colours,
+   so one switch changes the whole app. */
+:root {
+  color-scheme: light;
+  --page: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f0f3f7;
+  --ink: #191919;
+  --muted: #5f6368;
+  --line: #e1e4e8;
+  --accent: #1757ac;          /* buttons (white text on it) */
+  --accent-hover: #0f4a96;
+  --accent-text: #1757ac;     /* links, active tab text */
+  --accent-soft: #e8f0fb;
+  --ok-bg: #e9f7ec;  --ok-ink: #006c10;  --ok-line: #a7dcb1;
+  --bad-bg: #fdecec; --bad-ink: #a11919; --bad-line: #f2b8b8;
+  --warn-bg: #fff5dc; --warn-ink: #7a5000; --warn-line: #f3d48a;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0f1216;
+  --surface: #171b21;
+  --surface-2: #1f242c;
+  --ink: #e8eaed;
+  --muted: #9aa0a6;
+  --line: #2c323b;
+  --accent: #2f6fd0;
+  --accent-hover: #3d7fe0;
+  --accent-text: #8ab8f5;
+  --accent-soft: #1c2a40;
+  --ok-bg: #12301a;  --ok-ink: #7fd68e;  --ok-line: #245c31;
+  --bad-bg: #3a1717; --bad-ink: #f59b9b; --bad-line: #6b2a2a;
+  --warn-bg: #3a2e0f; --warn-ink: #f5c75a; --warn-line: #6b5520;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-line: var(--ok-line);
+  --color-bad-bg: var(--bad-bg);
+  --color-bad-ink: var(--bad-ink);
+  --color-bad-line: var(--bad-line);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-line: var(--warn-line);
+}
+
 body {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: #f9f9f9;
-  color: #191919;
+  background: var(--page);
+  color: var(--ink);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.fade-in { animation: fade-in 0.25s ease-out; }
+/* "The assistant is typing" dots in the chat. */
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+.typing-dot {
+  width: 7px; height: 7px; border-radius: 9999px; background: var(--accent-text);
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@media (prefers-reduced-motion: reduce) {
+  .fade-in { animation: none; }
+  .typing-dot { animation: none; opacity: 0.7; }
+  body { transition: none; }
 }
