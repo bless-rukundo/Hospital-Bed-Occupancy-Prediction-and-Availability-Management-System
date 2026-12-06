@@ -18,9 +18,21 @@ reads.get("/departments", async (_req, res) => {
   res.json(await query(`SELECT * FROM v_bed_summary ORDER BY department_name`));
 });
 
+// Rooms: total, free, occupied and cleaning beds, the room reminder threshold and state
+// (OK, ALMOST_FULL, FULL), and the id of the room's OPEN reminder alert, if any.
+reads.get("/rooms", async (_req, res) => {
+  res.json(await query(`
+    SELECT s.*,
+           (SELECT MAX(a.alert_id) FROM capacity_alerts a
+             WHERE a.room_id = s.room_id AND a.alert_status = 'OPEN'
+               AND a.alert_type IN ('ROOM_ALMOST_FULL', 'ROOM_FULL')) AS open_alert_id
+      FROM v_room_summary s
+     ORDER BY s.department_name, s.room_number`));
+});
+
 reads.get("/beds", async (_req, res) => {
   res.json(await query(`
-    SELECT b.bed_id, b.bed_code, b.bed_status, b.last_status_at, r.room_number,
+    SELECT b.bed_id, b.bed_code, b.bed_status, b.last_status_at, r.room_id, r.room_number,
            d.department_id, d.department_name,
            (SELECT p.first_name || ' ' || p.last_name
               FROM admissions a JOIN patients p ON p.patient_id = a.patient_id
@@ -28,7 +40,7 @@ reads.get("/beds", async (_req, res) => {
       FROM beds b
       JOIN rooms r ON r.room_id = b.room_id
       JOIN departments d ON d.department_id = r.department_id
-     ORDER BY d.department_name, b.bed_code`));
+     ORDER BY d.department_name, r.room_number, b.bed_code`));
 });
 
 reads.get("/patients", async (_req, res) => {
@@ -65,8 +77,9 @@ reads.get("/requests", async (_req, res) => {
 reads.get("/alerts", async (_req, res) => {
   res.json(await query(`
     SELECT a.alert_id, a.alert_type, a.alert_status, a.occupancy_pct, a.alert_message,
-           a.created_at, a.resolved_at, d.department_name
+           a.created_at, a.resolved_at, d.department_name, r.room_number
       FROM capacity_alerts a JOIN departments d ON d.department_id = a.department_id
+      LEFT JOIN rooms r ON r.room_id = a.room_id
      ORDER BY a.alert_id DESC
      FETCH FIRST 50 ROWS ONLY`));
 });

@@ -43,3 +43,28 @@ The acting user is sent in the `x-user-id` header (the user chosen in the web ap
 | `POST /api/departments/:id/threshold` | `set_alert_threshold` | Administrator |
 | `POST /api/users/:id/active` | `pkg_security.set_user_active` | Administrator |
 | `GET /api/findings/q1` ... `q5`, `national`, `methods`, `kaggle` | the reporting views | anyone |
+
+## Chatbot: `POST /api/chat`
+
+Body: `{ "question": "Which ward is predicted to be the fullest next month?" }`
+
+1. An AI model (a free OpenRouter model by default, see `AI_MODELS` in `.env`) reads the message and the
+   last few turns (so follow-ups like "and in 2020?" work) and picks one kind:
+   - **chat** ("hi", "thanks", "what can you do?"): a short friendly reply;
+   - **system** ("explain the whole system", "what can a nurse do?"): explained only from the fixed
+     facts in `src/systemGuide.ts`, so it cannot invent features;
+   - **data**: one SQL SELECT on the **approved views only** (`src/sqlGuard.ts`), steps 2-4 below;
+   - **off_topic** (sport, jokes, "delete all patients", "show me the users"...): a polite redirect
+     that never answers the request itself.
+2. `checkSql` checks the SQL: one SELECT, no comments, no `;`, no database links, no system packages,
+   and no table except the approved views (no patient names, users or audit log).
+3. Oracle runs it inside `SET TRANSACTION READ ONLY` (any write fails with ORA-01456), with a
+   10-second limit and at most 50 rows.
+4. The model writes a short answer using only those rows. The web app also shows the SQL and the rows.
+
+`src/ai.ts` talks to any service with the "chat completions" format, so OpenRouter and Ollama (on this
+PC, no key) both work by changing `.env` only. If a model is busy, the next one in `AI_MODELS` is tried;
+every model's SQL goes through the same guard and read-only transaction.
+
+Needs `OPENROUTER_API_KEY` in `.env` (not needed for Ollama). Without it the route answers 503.
+Test the SQL guard without a database or AI key: `npm test`.

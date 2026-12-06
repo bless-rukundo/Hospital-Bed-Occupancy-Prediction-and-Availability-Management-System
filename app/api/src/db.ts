@@ -42,6 +42,21 @@ export async function query(sql: string, binds: oracledb.BindParameters = {}): P
   }
 }
 
+// For the chatbot: the SELECT runs inside a READ ONLY transaction, so Oracle refuses any change,
+// and it is stopped after 10 seconds.
+export async function queryReadOnly(sql: string): Promise<Row[]> {
+  const connection = await getPool().getConnection();
+  try {
+    connection.callTimeout = 10_000;
+    await connection.execute("SET TRANSACTION READ ONLY");
+    const result = await connection.execute<Row>(sql);
+    return (result.rows ?? []).map(lowerKeys);
+  } finally {
+    await connection.rollback();   // ends the read-only transaction
+    await connection.close();
+  }
+}
+
 export async function callPlsql(block: string, binds: oracledb.BindParameters = {}): Promise<Row> {
   const connection = await getPool().getConnection();
   try {

@@ -92,6 +92,13 @@ actions.post("/departments/:id/threshold", async (req, res) => {
   res.json({ message: `Alert threshold set to ${req.body.threshold}%` });
 });
 
+// ADMINISTRATOR: change a room reminder (alert when this many free beds or fewer are left)
+actions.post("/rooms/:id/threshold", async (req, res) => {
+  await callPlsql(`BEGIN pkg_bed_management.set_room_threshold(:u, :r, :t); END;`,
+    { u: actingUser(req), r: Number(req.params.id), t: req.body.threshold });
+  res.json({ message: `Room reminder set to ${req.body.threshold} free beds` });
+});
+
 // ADMINISTRATOR: activate or deactivate a user
 actions.post("/users/:id/active", async (req, res) => {
   const flag = req.body.active ? "Y" : "N";
