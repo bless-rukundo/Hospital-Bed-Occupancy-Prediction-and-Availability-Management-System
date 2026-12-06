@@ -59,6 +59,14 @@ Already installed before the Kaggle staging tables existed? Add them without rei
 sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_kaggle_staging.sql
 ```
 
+Installed before the room reminder existed? Add it, then build the rooms from the Kaggle data:
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_room_capacity_alerts.sql
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @demo_data/build_rooms_from_kaggle.sql
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @demo_data/link_demo_departments.sql
+```
+
 ## 3. Load data and run the demo (as HBOPAMS, from the `database` folder)
 
 ```sql
@@ -78,8 +86,9 @@ DECLARE v_run NUMBER; BEGIN                 -- needs staging/stg_kaggle_ext.sql 
 END;
 /
 
-@demo_data/seed_demo_data.sql         -- demo departments, beds, nurse, patient
-@demo_data/link_demo_departments.sql  -- link demo departments to real REM-20 wards
+@demo_data/seed_demo_data.sql         -- demo nurse, patient and the Paediatrics demo ward
+@demo_data/build_rooms_from_kaggle.sql -- rooms and beds from the Kaggle bed counts (166 beds)
+@demo_data/link_demo_departments.sql  -- link departments to real REM-20 wards
 
 BEGIN
   pkg_occupancy_forecast.run_backtest(1, 2025);

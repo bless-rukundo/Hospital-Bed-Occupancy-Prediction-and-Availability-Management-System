@@ -46,6 +46,7 @@ PROMPT [HBOPAMS] Creating constraints and indexes...
 
 PROMPT [HBOPAMS] Creating reporting views...
 @@views/v_bed_summary.sql
+@@views/v_room_summary.sql
 @@views/v_capacity_alerts.sql
 @@views/v_rem20_monthly.sql
 @@views/v_national_monthly_occupancy.sql
@@ -71,6 +72,7 @@ PROMPT [HBOPAMS] Creating triggers...
 @@triggers/trg_bed_stats_quality.sql
 @@triggers/trg_forecast_capacity_alert.sql
 @@triggers/trg_high_occupancy_alert.sql
+@@triggers/trg_room_capacity_alert.sql
 
 PROMPT [HBOPAMS] Schema installation completed successfully.
 PROMPT [HBOPAMS] Next: @@demo_data/seed_admin_user.sql, run pkg_rem20_load.run_full_load, @@staging/stg_kaggle_ext.sql and pkg_kaggle_load.run_full_load, then the demo scripts (see INSTALLATION.md)

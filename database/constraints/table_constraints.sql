@@ -28,6 +28,7 @@ ALTER TABLE rooms ADD PRIMARY KEY (room_id);
 ALTER TABLE rooms ADD CONSTRAINT uq_room_department_number UNIQUE (department_id, room_number);
 ALTER TABLE rooms ADD CONSTRAINT fk_room_department FOREIGN KEY (department_id) REFERENCES departments(department_id);
 ALTER TABLE rooms ADD CONSTRAINT ck_room_type CHECK (room_type IN ('GENERAL', 'PRIVATE', 'ICU', 'ISOLATION'));
+ALTER TABLE rooms ADD CONSTRAINT ck_room_low_beds CHECK (low_beds_threshold BETWEEN 1 AND 9);
 
 ALTER TABLE beds ADD PRIMARY KEY (bed_id);
 ALTER TABLE beds ADD CONSTRAINT uq_bed_code UNIQUE (bed_code);
@@ -63,7 +64,9 @@ ALTER TABLE audit_log ADD CONSTRAINT fk_audit_user FOREIGN KEY (app_user_id) REF
 ALTER TABLE capacity_alerts ADD PRIMARY KEY (alert_id);
 ALTER TABLE capacity_alerts ADD CONSTRAINT fk_alert_department FOREIGN KEY (department_id) REFERENCES departments(department_id);
 ALTER TABLE capacity_alerts ADD CONSTRAINT fk_alert_resolver FOREIGN KEY (resolved_by_id) REFERENCES app_users(user_id);
-ALTER TABLE capacity_alerts ADD CONSTRAINT ck_alert_type CHECK (alert_type IN ('HIGH_OCCUPANCY', 'NO_AVAILABLE_BEDS', 'FORECAST_CAPACITY'));
+ALTER TABLE capacity_alerts ADD CONSTRAINT fk_alert_room FOREIGN KEY (room_id) REFERENCES rooms(room_id);
+ALTER TABLE capacity_alerts ADD CONSTRAINT ck_alert_type CHECK (alert_type IN ('HIGH_OCCUPANCY', 'NO_AVAILABLE_BEDS', 'FORECAST_CAPACITY', 'ROOM_ALMOST_FULL', 'ROOM_FULL'));
+ALTER TABLE capacity_alerts ADD CONSTRAINT ck_alert_room CHECK (alert_type NOT IN ('ROOM_ALMOST_FULL', 'ROOM_FULL') OR room_id IS NOT NULL);
 ALTER TABLE capacity_alerts ADD CONSTRAINT ck_alert_status CHECK (alert_status IN ('OPEN', 'RESOLVED'));
 
 ALTER TABLE data_load_runs ADD PRIMARY KEY (load_run_id);

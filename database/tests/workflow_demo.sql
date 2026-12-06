@@ -22,7 +22,7 @@ VARIABLE v_bed_id       NUMBER
 VARIABLE v_department   NUMBER
 
 DECLARE
-    c_ward CONSTANT departments.department_name%TYPE := 'Medical';
+    c_ward CONSTANT departments.department_name%TYPE := 'General Medicine';
     v_admin  app_users.user_id%TYPE;
     v_nurse  app_users.user_id%TYPE;
     v_nurse_staff staff.staff_id%TYPE;
@@ -30,6 +30,7 @@ DECLARE
     v_doctor app_users.user_id%TYPE;
     v_dept   departments.department_id%TYPE;
     v_old_threshold departments.alert_threshold_pct%TYPE;
+    v_demo_threshold departments.alert_threshold_pct%TYPE;
     v_patient   patients.patient_id%TYPE;
     v_request   admission_requests.request_id%TYPE;
     v_admission admissions.admission_id%TYPE;
@@ -136,15 +137,18 @@ BEGIN
     say('== Step 4  Administrator: live rule change - lower the ' || c_ward || ' alert threshold');
     expect_refused('nurse changes the threshold',
         'pkg_bed_management.set_alert_threshold(' || v_nurse || ',' || v_dept || ',10);');
-    pkg_bed_management.set_alert_threshold(v_admin, v_dept, 25);
+    -- The ward has many beds (from the Kaggle data), so the demo threshold is set just below the
+    -- current occupancy: the alert opens now, and one discharge brings occupancy back under it.
+    v_demo_threshold := GREATEST(1, FLOOR(pkg_bed_management.department_occupancy_pct(v_dept)));
+    pkg_bed_management.set_alert_threshold(v_admin, v_dept, v_demo_threshold);
     COMMIT;
-    say('   threshold ' || v_old_threshold || '% -> 25%; occupancy is '
+    say('   threshold ' || v_old_threshold || '% -> ' || v_demo_threshold || '%; occupancy is '
         || pkg_bed_management.department_occupancy_pct(v_dept) || '%, so a HIGH_OCCUPANCY alert is open');
 
     say('== Step 5  Nurse: discharge the patient (bed goes to CLEANING)');
     pkg_bed_management.discharge_patient(v_nurse, v_admission, v_nurse_staff);
     COMMIT;
-    say('   occupancy is ' || pkg_bed_management.department_occupancy_pct(v_dept) || '%, below 25%, so the alert is RESOLVED');
+    say('   occupancy is ' || pkg_bed_management.department_occupancy_pct(v_dept) || '%, below ' || v_demo_threshold || '%, so the alert is RESOLVED');
     expect_refused('receptionist confirms cleaning',
         'pkg_bed_management.mark_bed_clean(' || v_recep || ',' || v_bed || ',NULL);');
 

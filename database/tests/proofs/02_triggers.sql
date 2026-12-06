@@ -1,4 +1,4 @@
--- PROOF 2: each of the 5 triggers fires automatically.
+-- PROOF 2: each of the 5 triggers fires automatically (the 6th, the room reminder, is in 06_room_reminder.sql).
 -- Everything is undone with ROLLBACK at the end, so the script can be run again and again.
 @@_setup.sql
 COLUMN trigger_name     FORMAT A28
@@ -60,13 +60,19 @@ END;
 
 PROMPT
 PROMPT ===== TRIGGER 3: trg_high_occupancy_alert =====
-PROMPT The administrator sets the Surgical alert level to 50%. Surgical has 2 beds,
-PROMPT so admitting 1 patient makes it 50% full and the trigger must create an alert:
+PROMPT Surgery has 53 beds (Kaggle data), so one patient adds about 1.9 points of occupancy.
+PROMPT The administrator sets the Surgery alert level just above today's occupancy (no alert yet);
+PROMPT admitting 1 patient crosses it and the trigger must create an alert:
 DECLARE
     v_admission NUMBER;
+    v_level     NUMBER;
 BEGIN
-    pkg_bed_management.set_alert_threshold(&admin_id, &surgical, 50);
+    v_level := TRUNC(pkg_bed_management.department_occupancy_pct(&surgical)) + 1;
+    pkg_bed_management.set_alert_threshold(&admin_id, &surgical, v_level);
+    DBMS_OUTPUT.PUT_LINE('Surgery occupancy ' || pkg_bed_management.department_occupancy_pct(&surgical)
+                         || '%, alert level set to ' || v_level || '%.');
     pkg_bed_management.admit_patient(&nurse_id, :p_adult2, &surgical, &nurse_staff, NULL, v_admission);
+    DBMS_OUTPUT.PUT_LINE('After the admission: ' || pkg_bed_management.department_occupancy_pct(&surgical) || '%.');
 END;
 /
 SELECT alert_id, alert_type, alert_status, alert_message

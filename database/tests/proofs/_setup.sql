@@ -19,7 +19,7 @@ SELECT MAX(CASE WHEN username = 'data.admin'  THEN user_id END)  AS admin_id,
 COLUMN medical     NEW_VALUE medical     NOPRINT
 COLUMN surgical    NEW_VALUE surgical    NOPRINT
 COLUMN paediatrics NEW_VALUE paediatrics NOPRINT
-SELECT MAX(CASE WHEN department_name = 'Medical'     THEN department_id END) AS medical,
-       MAX(CASE WHEN department_name = 'Surgical'    THEN department_id END) AS surgical,
-       MAX(CASE WHEN department_name = 'Paediatrics' THEN department_id END) AS paediatrics
+SELECT MAX(CASE WHEN department_name = 'General Medicine' THEN department_id END) AS medical,
+       MAX(CASE WHEN department_name = 'Surgery'          THEN department_id END) AS surgical,
+       MAX(CASE WHEN department_name = 'Paediatrics'      THEN department_id END) AS paediatrics
   FROM departments;

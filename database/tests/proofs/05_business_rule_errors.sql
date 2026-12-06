@@ -8,9 +8,10 @@ VARIABLE p3 NUMBER
 VARIABLE p4 NUMBER
 BEGIN
     pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-1', 'Eric', 'One',   DATE '1991-04-01', 'MALE',   NULL, :p1);
-    pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-2', 'Ange', 'Two',   DATE '1993-05-02', 'FEMALE', NULL, :p2);
-    pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-3', 'Yves', 'Three', DATE '1995-06-03', 'MALE',   NULL, :p3);
-    pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-4', 'Rose', 'Four',  DATE '1997-07-04', 'FEMALE', NULL, :p4);
+    -- Three children, for the full-ward test in the Paediatrics demo ward (ages 0-14).
+    pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-2', 'Ange', 'Two',   ADD_MONTHS(TRUNC(SYSDATE), -12 * 6), 'FEMALE', NULL, :p2);
+    pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-3', 'Yves', 'Three', ADD_MONTHS(TRUNC(SYSDATE), -12 * 8), 'MALE',   NULL, :p3);
+    pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-4', 'Rose', 'Four',  ADD_MONTHS(TRUNC(SYSDATE), -12 * 10), 'FEMALE', NULL, :p4);
 END;
 /
 
@@ -50,13 +51,13 @@ END;
 /
 
 PROMPT
-PROMPT ===== 4. Admit a patient when the ward is full (Surgical has 2 beds) =====
+PROMPT ===== 4. Admit a patient when the ward is full (the Paediatrics demo ward has 2 beds) =====
 DECLARE v NUMBER;
 BEGIN
-    pkg_bed_management.admit_patient(&nurse_id, :p2, &surgical, &nurse_staff, NULL, v);
-    pkg_bed_management.admit_patient(&nurse_id, :p3, &surgical, &nurse_staff, NULL, v);
-    DBMS_OUTPUT.PUT_LINE('Surgical is now full (2 of 2 beds).');
-    pkg_bed_management.admit_patient(&nurse_id, :p4, &surgical, &nurse_staff, NULL, v);
+    pkg_bed_management.admit_patient(&nurse_id, :p2, &paediatrics, &nurse_staff, NULL, v);
+    pkg_bed_management.admit_patient(&nurse_id, :p3, &paediatrics, &nurse_staff, NULL, v);
+    DBMS_OUTPUT.PUT_LINE('Paediatrics is now full (2 of 2 beds).');
+    pkg_bed_management.admit_patient(&nurse_id, :p4, &paediatrics, &nurse_staff, NULL, v);
     DBMS_OUTPUT.PUT_LINE('NOT BLOCKED - this should not happen');
 EXCEPTION
     WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('BLOCKED: ' || SQLERRM);

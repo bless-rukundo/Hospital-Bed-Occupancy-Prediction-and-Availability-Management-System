@@ -81,6 +81,18 @@ CREATE OR REPLACE PACKAGE pkg_bed_management AS
     -- OPEN one yet, and resolves OPEN ones for departments back below their threshold.
     -- Called by trg_high_occupancy_alert and by set_alert_threshold.
     PROCEDURE check_high_occupancy;
+
+    -- Room reminder: the alert is raised when a room has this many free beds or fewer (1-9).
+    PROCEDURE set_room_threshold (
+        p_user_id   IN app_users.user_id%TYPE,
+        p_room_id   IN rooms.room_id%TYPE,
+        p_free_beds IN rooms.low_beds_threshold%TYPE
+    );
+
+    -- Creates a ROOM_ALMOST_FULL or ROOM_FULL alert for every room in that state that has no
+    -- OPEN one yet, and resolves OPEN room alerts that no longer match the room's state.
+    -- Called by trg_room_capacity_alert and by set_room_threshold.
+    PROCEDURE check_room_capacity;
 END pkg_bed_management;
 /
 
@@ -533,6 +545,88 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
                     || TO_CHAR(d.alert_threshold_pct, 'FM990') || '%).');
         END LOOP;
     END check_high_occupancy;
+
+    PROCEDURE set_room_threshold (
+        p_user_id   IN app_users.user_id%TYPE,
+        p_room_id   IN rooms.room_id%TYPE,
+        p_free_beds IN rooms.low_beds_threshold%TYPE
+    ) AS
+        v_old  rooms.low_beds_threshold%TYPE;
+        v_room rooms.room_number%TYPE;
+    BEGIN
+        SAVEPOINT before_room_threshold;
+        pkg_security.assert_role(p_user_id, 'ADMINISTRATOR');
+
+        IF p_free_beds IS NULL OR p_free_beds NOT BETWEEN 1 AND 9 OR p_free_beds <> TRUNC(p_free_beds) THEN
+            RAISE_APPLICATION_ERROR(-20060, 'The room reminder must be a whole number of free beds between 1 and 9.');
+        END IF;
+
+        BEGIN
+            SELECT low_beds_threshold, room_number INTO v_old, v_room
+              FROM rooms
+             WHERE room_id = p_room_id
+               FOR UPDATE;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20061, 'Room ' || p_room_id || ' does not exist.');
+        END;
+
+        UPDATE rooms
+           SET low_beds_threshold = p_free_beds
+         WHERE room_id = p_room_id;
+
+        INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+        VALUES (p_user_id, 'ROOMS', p_room_id, 'SET_ROOM_THRESHOLD',
+                'Room ' || v_room || ' reminder: ' || v_old || ' -> ' || p_free_beds || ' free beds');
+
+        -- The new threshold applies immediately.
+        check_room_capacity;
+    EXCEPTION
+        WHEN OTHERS THEN
+            ROLLBACK TO before_room_threshold;
+            RAISE;
+    END set_room_threshold;
+
+    PROCEDURE check_room_capacity IS
+    BEGIN
+        -- Close room alerts whose room is no longer in that state (for example a bed was freed,
+        -- or an almost-full room became full and now has a ROOM_FULL alert instead).
+        UPDATE capacity_alerts ca
+           SET alert_status   = 'RESOLVED',
+               resolved_at    = SYSTIMESTAMP,
+               resolved_by_id = pkg_security.current_user_id
+         WHERE ca.alert_type IN ('ROOM_ALMOST_FULL', 'ROOM_FULL')
+           AND ca.alert_status = 'OPEN'
+           AND NOT EXISTS (SELECT 1
+                             FROM v_room_summary s
+                            WHERE s.room_id = ca.room_id
+                              AND 'ROOM_' || s.room_state = ca.alert_type);
+
+        FOR r IN (SELECT s.*
+                    FROM v_room_summary s
+                   WHERE s.room_state IN ('ALMOST_FULL', 'FULL')
+                     AND NOT EXISTS (SELECT 1
+                                       FROM capacity_alerts ca
+                                      WHERE ca.room_id = s.room_id
+                                        AND ca.alert_type = 'ROOM_' || s.room_state
+                                        AND ca.alert_status = 'OPEN'))
+        LOOP
+            INSERT INTO capacity_alerts (department_id, room_id, alert_type, occupancy_pct, alert_message)
+            VALUES (r.department_id, r.room_id, 'ROOM_' || r.room_state,
+                    ROUND(100 * r.occupied_beds / r.total_beds, 2),
+                    CASE r.room_state
+                        WHEN 'FULL' THEN
+                            'Room ' || r.room_number || ' (' || r.department_name || ') is full: no free bed left ('
+                            || r.occupied_beds || ' of ' || r.total_beds || ' beds occupied'
+                            || CASE WHEN r.cleaning_beds > 0 THEN ', ' || r.cleaning_beds || ' being cleaned' END
+                            || '). Admit new patients to another room.'
+                        ELSE
+                            'Room ' || r.room_number || ' (' || r.department_name || ') is almost full: only '
+                            || r.free_beds || ' of ' || r.total_beds || ' beds free (' || r.occupied_beds
+                            || ' occupied). Plan where the next patients will go.'
+                    END);
+        END LOOP;
+    END check_room_capacity;
 END pkg_bed_management;
 /
 
