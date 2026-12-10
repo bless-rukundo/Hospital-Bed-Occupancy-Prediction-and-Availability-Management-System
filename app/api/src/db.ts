@@ -15,7 +15,7 @@ export async function openPool(): Promise<void> {
     password: process.env.DB_PASSWORD,
     connectString: process.env.DB_CONNECT,
     poolMin: 1,
-    poolMax: 4,
+    poolMax: 8,   // the dashboard loads 7 charts at once
   });
 }
 
