@@ -50,6 +50,7 @@ PROMPT [HBOPAMS] Creating reporting views...
 @@views/v_bed_summary.sql
 @@views/v_room_summary.sql
 @@views/v_capacity_alerts.sql
+@@views/v_open_alerts.sql
 @@views/v_rem20_monthly.sql
 @@views/v_national_monthly_occupancy.sql
 @@views/v_q1_top_occupancy_12m.sql

@@ -95,6 +95,14 @@ forecast warnings are no longer blocked):
 sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/fix_forecast_alerts.sql
 ```
 
+Then fix two admission rules (a direct admission closes the patient's waiting requests; a bed must
+belong to the admission's department) and add the open-alerts view used by the chatbot:
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/fix_admission_rules.sql
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @views/v_open_alerts.sql
+```
+
 ## 3. Load data and run the demo (as HBOPAMS, from the `database` folder)
 
 ```sql
