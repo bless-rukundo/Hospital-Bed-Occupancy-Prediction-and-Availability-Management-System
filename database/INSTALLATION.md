@@ -80,6 +80,14 @@ Then add the incremental REM-20 sync (`pkg_rem20_load.sync_incremental`):
 sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_rem20_incremental_sync.sql
 ```
 
+Then add the website login (passwords, sessions, lock after 5 wrong passwords) and give the
+demo users their passwords:
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_login.sql
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @demo_data/seed_demo_passwords.sql
+```
+
 ## 3. Load data and run the demo (as HBOPAMS, from the `database` folder)
 
 ```sql
@@ -111,7 +119,20 @@ END;
 /
 
 @tests/workflow_demo.sql              -- admission → discharge → cleaning lifecycle
+@demo_data/seed_demo_passwords.sql    -- website passwords for the four demo users
 ```
+
+Demo logins (demonstration only; only a salted hash is stored in the database):
+
+| Username | Password | Role |
+|---|---|---|
+| `data.admin` | `Admin@2026` | ADMINISTRATOR |
+| `aline.nurse` | `Nurse@2026` | NURSE |
+| `grace.recep` | `Recep@2026` | RECEPTIONIST |
+| `eric.doctor` | `Doctor@2026` | DOCTOR |
+
+Five wrong passwords in a row lock an account; an administrator unlocks it by setting a new
+password (`pkg_security.set_password`).
 
 User id `1` is `data.admin` when the scripts are run in this order on a fresh schema.
 

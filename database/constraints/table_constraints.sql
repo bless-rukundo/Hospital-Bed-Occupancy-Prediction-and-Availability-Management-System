@@ -17,6 +17,14 @@ ALTER TABLE app_users ADD CONSTRAINT uq_app_user_staff UNIQUE (staff_id);
 ALTER TABLE app_users ADD CONSTRAINT uq_app_user_username UNIQUE (username);
 ALTER TABLE app_users ADD CONSTRAINT fk_app_user_staff FOREIGN KEY (staff_id) REFERENCES staff(staff_id);
 ALTER TABLE app_users ADD CONSTRAINT ck_app_user_active CHECK (active_flag IN ('Y', 'N'));
+ALTER TABLE app_users ADD CONSTRAINT ck_app_user_locked CHECK (locked_flag IN ('Y', 'N'));
+ALTER TABLE app_users ADD CONSTRAINT ck_app_user_failed CHECK (failed_login_count >= 0);
+ALTER TABLE app_users ADD CONSTRAINT ck_app_user_password CHECK ((password_hash IS NULL AND password_salt IS NULL) OR (password_hash IS NOT NULL AND password_salt IS NOT NULL));
+
+ALTER TABLE user_sessions ADD CONSTRAINT pk_user_sessions PRIMARY KEY (session_id);
+ALTER TABLE user_sessions ADD CONSTRAINT uq_session_token UNIQUE (token_hash);
+ALTER TABLE user_sessions ADD CONSTRAINT fk_session_user FOREIGN KEY (user_id) REFERENCES app_users(user_id);
+ALTER TABLE user_sessions ADD CONSTRAINT ck_session_expiry CHECK (expires_at > created_at);
 
 ALTER TABLE user_roles ADD PRIMARY KEY (user_role_id);
 ALTER TABLE user_roles ADD CONSTRAINT uq_user_role UNIQUE (user_id, role_name);

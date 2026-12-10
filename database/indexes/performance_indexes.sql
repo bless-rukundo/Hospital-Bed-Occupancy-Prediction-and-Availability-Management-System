@@ -13,6 +13,7 @@ CREATE UNIQUE INDEX uq_active_admission_patient
 
 -- REM-20 history: foreign-key lookups and time-series queries.
 CREATE INDEX ix_hospitals_sss ON hospitals(sss_code);
+CREATE INDEX ix_sessions_user ON user_sessions(user_id);
 CREATE INDEX ix_stats_area_period ON bed_monthly_stats(area_code, stat_year, stat_month);
 CREATE INDEX ix_stats_load ON bed_monthly_stats(load_run_id);
 CREATE INDEX ix_load_source_hash ON data_load_runs(source_name, source_hash);

@@ -16,6 +16,7 @@ PROMPT [HBOPAMS] Creating tables...
 @@tables/patients.sql
 @@tables/staff.sql
 @@tables/app_users.sql
+@@tables/user_sessions.sql
 @@tables/user_roles.sql
 @@tables/rooms.sql
 @@tables/beds.sql

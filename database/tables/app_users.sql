@@ -3,5 +3,12 @@ CREATE TABLE app_users (
     staff_id NUMBER NOT NULL,
     username VARCHAR2(60) NOT NULL,
     active_flag CHAR(1) DEFAULT 'Y' NOT NULL,
-    created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL
+    created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    -- Login (upgrades/add_login.sql adds these to older databases).
+    -- The password itself is never stored: only a salted SHA-256 hash (see pkg_security).
+    password_hash VARCHAR2(64),
+    password_salt VARCHAR2(32),
+    failed_login_count NUMBER(3) DEFAULT 0 NOT NULL,   -- wrong passwords in a row
+    locked_flag CHAR(1) DEFAULT 'N' NOT NULL,          -- 'Y' after 5 wrong passwords
+    last_login_at TIMESTAMP
 );
