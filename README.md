@@ -15,11 +15,11 @@ source of truth; every business rule and permission check is enforced in PL/SQL.
 |---|---|---|
 | Operational bed management | Departments, rooms, beds, patients, staff, users, roles, admission requests, admissions; bed lifecycle `AVAILABLE → OCCUPIED → CLEANING → AVAILABLE`; capacity alerts; audit trail | Built |
 | Historical data — Chile REM-20 | Monthly occupied/available bed-days, discharges, deaths and transfers for every public hospital ward in Chile (2014–2026) | Loaded and cleaned |
-| Historical data — Kaggle hospital beds | Patient stays, weekly requests/admissions/refusals, staff and staff schedules (with staff identity matching) | Python cleaning done; Oracle load planned |
+| Historical data — Kaggle hospital beds | Patient stays, weekly requests/admissions/refusals, staff and staff schedules (with staff identity matching) | Loaded in Oracle (`pkg_kaggle_load`) |
 | Prediction | Monthly ward occupancy forecast with two methods (MOVING_AVG_3, SEASONAL_TREND) compared with MAE/RMSE on 2025; the better one forecasts next month and the forecasts raise capacity alerts. See [prediction/README.md](prediction/README.md) | Built (PL/SQL, checked in Python) |
-| Analytics | English reporting views answering the project questions; charts and findings | Views built; charts planned |
-| AI assistant | Answers natural-language questions using only approved read-only views | Planned |
-| User interface | Calls the PL/SQL packages and shows their error messages | Planned |
+| Analytics | Reporting views answering the 5 project questions; charts and 3 findings on the website's Findings dashboard | Built |
+| AI assistant | "Ask the system": answers questions in plain words using only approved views, in a read-only transaction. See [chatbot/README.md](chatbot/README.md) | Built |
+| User interface | Website (Option A): login per role, bed board, admissions, administration, dashboard, chatbot; shows Oracle's error messages | Built (`app/`) |
 
 ## Data sources
 
@@ -45,16 +45,16 @@ treated as individual bed or patient records.
 ## Main database objects
 
 - **Operational tables:** `departments`, `rooms`, `beds`, `patients`, `staff`, `app_users`, `user_roles`,
-  `admission_requests`, `admissions`, `bed_status_history`, `capacity_alerts`, `audit_log`
+  `user_sessions`, `admission_requests`, `admissions`, `bed_status_history`, `capacity_alerts`, `audit_log`
 - **Data loading:** `stg_rem20_ext` (external table), `stg_rem20` (staging), `data_load_runs`, `rejected_data_rows`
 - **REM-20 history:** `health_services`, `hospitals`, `hospital_name_aliases`, `functional_areas`,
   `bed_monthly_stats`, `occupancy_forecasts`
-- **Packages:** `pkg_security`, `pkg_bed_management`, `pkg_rem20_load`, `pkg_occupancy_forecast`
-- **Triggers:** `trg_bed_status_history`, `trg_validate_admission_bed`, `trg_bed_stats_quality`,
-  `trg_forecast_capacity_alert`
-- **Reporting views:** `v_bed_summary`, `v_capacity_alerts`, `v_rem20_monthly`, `v_national_monthly_occupancy`,
+- **Packages:** `pkg_security`, `pkg_bed_management`, `pkg_rem20_load`, `pkg_kaggle_load`, `pkg_occupancy_forecast`
+- **Triggers:** `trg_bed_status_history`, `trg_validate_admission_bed`, `trg_high_occupancy_alert`,
+  `trg_room_capacity_alert`, `trg_bed_stats_quality`, `trg_forecast_capacity_alert`
+- **Reporting views:** `v_bed_summary`, `v_room_summary`, `v_capacity_alerts`, `v_open_alerts`, `v_rem20_monthly`, `v_national_monthly_occupancy`,
   `v_q1_top_occupancy_12m`, `v_q2_yearly_occupancy`, `v_q3_over_capacity`, `v_q4_ward_type_outcomes`,
-  `v_q5_occupancy_forecast`, `v_forecast_method_comparison`
+  `v_q5_occupancy_forecast`, `v_forecast_method_comparison`, `v_kaggle_service_demand`, `v_kaggle_staff_identity_review`
 
 ## Install
 
@@ -73,7 +73,7 @@ database/       Oracle DDL, PL/SQL packages, triggers, views, staging, demo data
 data/raw/       Source files (not committed): REM-20 CSV and Kaggle files
 src/, tests/    Python cleaning pipeline for the Kaggle files and its tests
 prediction/     How the prediction works, a Python check of Oracle's results and its charts
-chatbot/        Read-only AI assistant (planned)
-app/            User interface (planned)
+chatbot/        Where the AI assistant lives and how it stays read-only
+app/            Website: api/ (Node + Express, calls the PL/SQL packages) and web/ (React)
 docs/           Pipeline notes, rubric plan, report material
 ```
