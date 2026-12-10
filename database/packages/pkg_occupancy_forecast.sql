@@ -11,7 +11,8 @@
 --                                   stores prediction + actual; abs_error is calculated.
 --   2. print_method_comparison    - shows which method had the lower average error.
 --   3. forecast_next_month(user)  - predicts the month after the latest data with the
---                                   better method. The trigger TRG_FORECAST_CAPACITY_ALERT
+--                                   better method. The alerts of the earlier forecast are
+--                                   closed, and the trigger TRG_FORECAST_CAPACITY_ALERT
 --                                   then warns every linked department predicted to
 --                                   reach its alert threshold.
 --
@@ -189,6 +190,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_occupancy_forecast AS
         v_method VARCHAR2(20);
         v_year   NUMBER;
         v_rows   NUMBER;
+        v_closed NUMBER;
     BEGIN
         pkg_security.assert_role(p_user_id, 'ADMINISTRATOR');
 
@@ -211,6 +213,18 @@ CREATE OR REPLACE PACKAGE BODY pkg_occupancy_forecast AS
          WHERE target_year * 12 + target_month - 1 = v_last + 1
            AND actual_occupancy_pct IS NULL;
 
+        -- The new forecast replaces the earlier one, so the alerts of the earlier forecast are
+        -- closed first. Otherwise an old OPEN alert would block the new one (the trigger allows
+        -- one OPEN forecast alert per department) and stay open even if the new forecast is low.
+        UPDATE capacity_alerts
+           SET alert_status   = 'RESOLVED',
+               resolved_at    = SYSTIMESTAMP,
+               resolved_by_id = p_user_id
+         WHERE alert_type = 'FORECAST_CAPACITY'
+           AND alert_status = 'OPEN';
+        v_closed := SQL%ROWCOUNT;
+
+        -- TRG_FORECAST_CAPACITY_ALERT raises the new alerts while these rows are inserted.
         generate(p_user_id, v_last + 1, v_last + 1, 1, v_method);
         v_rows := SQL%ROWCOUNT;
 
@@ -218,7 +232,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_occupancy_forecast AS
         VALUES (p_user_id, 'OCCUPANCY_FORECASTS', v_last + 1, 'FORECAST',
                 'User ' || p_user_id || ' forecast ' || TRUNC((v_last + 1) / 12) || '-'
                 || LPAD(MOD(v_last + 1, 12) + 1, 2, '0') || ' with ' || v_method
-                || ': ' || v_rows || ' ward predictions.');
+                || ': ' || v_rows || ' ward predictions, ' || v_closed
+                || ' earlier forecast alert(s) closed.');
         COMMIT;
     END forecast_next_month;
 

@@ -88,6 +88,13 @@ sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_login.sql
 sqlplus hbopams/your_password@localhost:1521/XEPDB1 @demo_data/seed_demo_passwords.sql
 ```
 
+Then fix the forecast alerts (each new forecast now closes the alerts of the earlier one, so new
+forecast warnings are no longer blocked):
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/fix_forecast_alerts.sql
+```
+
 ## 3. Load data and run the demo (as HBOPAMS, from the `database` folder)
 
 ```sql
