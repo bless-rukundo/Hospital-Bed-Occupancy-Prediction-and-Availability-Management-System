@@ -1,7 +1,7 @@
 // "Ask the system": a chat with the HBOPAMS assistant. Data answers come from the approved reporting
 // views (run read-only in Oracle); the SQL and rows are shown under each data answer.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type { Row } from "../api";
+import { postJson, type Row } from "../api";
 import { useT } from "../i18n";
 import type { Key } from "../locales/en";
 import { Table } from "../ui";
@@ -39,10 +39,10 @@ function Evidence({ sql, rows }: { sql: string; rows: Row[] }) {
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-muted hover:text-ink">
         <span className="transition-transform group-open:rotate-90">▸</span>
         {t("chat.how")}
-        <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-[11px] tabular-nums">{t("chat.rows", { n: rows.length })}</span>
+        <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-xs tabular-nums">{t("chat.rows", { n: rows.length })}</span>
       </summary>
       <div className="space-y-2 px-3 pb-3">
-        <p className="text-[11px] uppercase tracking-wide text-muted">{t("chat.sqlLabel")}</p>
+        <p className="text-xs uppercase tracking-wide text-muted">{t("chat.sqlLabel")}</p>
         <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs leading-relaxed text-slate-100"><code>{sql}</code></pre>
         {rows.length > 0 && <Table rows={rows} columns={Object.keys(rows[0]).map((k) => [k, k] as [string, string])} />}
       </div>
@@ -56,7 +56,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button type="button" aria-label={t("chat.copy")}
       onClick={() => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); })}
-      className="rounded-md px-1.5 py-0.5 text-[11px] text-muted opacity-0 transition hover:bg-surface-2 hover:text-ink focus:opacity-100 group-hover:opacity-100">
+      className="rounded-md px-1.5 py-0.5 text-xs text-muted opacity-0 transition hover:bg-surface-2 hover:text-ink focus:opacity-100 group-hover:opacity-100">
       {done ? `✓ ${t("chat.copied")}` : `⧉ ${t("chat.copy")}`}
     </button>
   );
@@ -95,13 +95,9 @@ export default function ChatPage() {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question, history, language: lang }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
+      // postJson sends the login token; Oracle-side errors come back as exceptions.
+      const body = await postJson<{ answer: string; kind: string; sql: string | null; rows: Row[] }>(
+        "chat", { question, history, language: lang });
       setMessages((list) => [...list,
         { role: "assistant", text: body.answer, kind: body.kind, sql: body.sql, rows: body.rows, at: new Date() }]);
     } catch (e) {
@@ -181,7 +177,7 @@ export default function ChatPage() {
                 <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-gradient-to-br from-accent to-accent-hover px-4 py-2.5 text-sm text-white shadow-sm">
                   {m.text}
                 </p>
-                <span className="mt-1 text-[11px] text-muted">{t("chat.you")} · {time(m.at)}</span>
+                <span className="mt-1 text-xs text-muted">{t("chat.you")} · {time(m.at)}</span>
               </li>
             ) : (
               <li key={i} className="group fade-in flex gap-3">
@@ -191,14 +187,14 @@ export default function ChatPage() {
                     m.kind === "data" || m.kind === "chat" || m.kind === "system"
                       ? "border-line bg-surface" : "border-warn-line bg-warn-bg text-warn-ink"}`}>
                     {m.kind === "data" && (
-                      <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-medium text-ok-ink">
+                      <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-ok-bg px-2 py-0.5 text-xs font-medium text-ok-ink">
                         ● {t("chat.fromData")}
                       </span>
                     )}
                     <p className="whitespace-pre-line">{m.text}</p>
                     {m.sql && <Evidence sql={m.sql} rows={m.rows} />}
                   </div>
-                  <div className="mt-1 flex items-center gap-1 text-[11px] text-muted">
+                  <div className="mt-1 flex items-center gap-1 text-xs text-muted">
                     <span>{t("chat.title")} · {time(m.at)}</span>
                     <CopyButton text={m.text} />
                   </div>
@@ -252,7 +248,7 @@ export default function ChatPage() {
             onChange={(e) => setInput(e.target.value)} onKeyDown={onKey}
             placeholder={t("chat.placeholder")} aria-label={t("chat.placeholder")}
             className="max-h-40 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-ink outline-none placeholder:text-muted" />
-          <span className={`hidden self-center text-[11px] tabular-nums sm:block ${input.length > MAX * 0.9 ? "text-bad-ink" : "text-muted"}`}>
+          <span className={`hidden self-center text-xs tabular-nums sm:block ${input.length > MAX * 0.9 ? "text-bad-ink" : "text-muted"}`}>
             {input.length}/{MAX}
           </span>
           <button type="submit" disabled={busy || input.trim() === ""} aria-label={t("chat.send")}
@@ -263,7 +259,7 @@ export default function ChatPage() {
                 </svg>}
           </button>
         </form>
-        <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] text-muted">{t("chat.disclaimer")}</p>
+        <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-muted">{t("chat.disclaimer")}</p>
       </footer>
     </section>
   );

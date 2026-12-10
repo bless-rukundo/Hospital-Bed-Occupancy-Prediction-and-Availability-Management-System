@@ -14,8 +14,9 @@ npm install
 npm run dev          # open http://localhost:5173
 ```
 
-Choose a user at the top right ("Logged in as"). Each user has one role, and Oracle checks it for
-every action.
+Log in with a username and password (the demo accounts are listed on the start page and in
+`database/INSTALLATION.md`). Each user has one role and sees only that role's pages and buttons;
+Oracle checks the role again for every action. Five wrong passwords lock an account.
 
 ## Pages
 
@@ -29,8 +30,8 @@ every action.
 
 | File | Purpose |
 |---|---|
-| `src/App.tsx` | Page frame: "Logged in as" choice and the three tabs |
-| `src/api.ts` | `getData()` and `postAction()`; sends the chosen user in the `x-user-id` header |
+| `src/App.tsx` | Page frame: login state and the tabs each role may open |
+| `src/api.ts` | `login()`, `logout()`, `getData()`, `postAction()`; sends the session token with every call |
 | `src/ui.tsx` | Shared pieces: cards, buttons, tables, the green/red result box |
 | `src/pages/BedsPage.tsx` | Daily work on beds and patients |
 | `src/pages/DashboardPage.tsx` | Findings and charts (Recharts) |

@@ -1,14 +1,12 @@
-// Administrator work: users (activate / deactivate), alert thresholds, alerts and the audit log.
+// Administrator work: users (activate / deactivate, set password, see locked accounts),
+// alert thresholds, alerts and the audit log.
 import { Rich, useT } from "../i18n";
-import { Badge, Button, Card, HowItWorks, ResultBox, StatTile, Table, useAction, useData } from "../ui";
+import { Badge, Button, Card, HowItWorks, ResultBox, StatTile, Table, format, useAction, useData } from "../ui";
 
-export default function AdminPage({ onUsersChanged }: { onUsersChanged: () => void }) {
+export default function AdminPage() {
   const { t, tv, roles } = useT();
   const { data, reload } = useData(["users", "departments", "rooms", "alerts", "audit"]);
-  const { result, run, busy, clear } = useAction(() => {
-    reload();
-    onUsersChanged();
-  });
+  const { result, run, busy, clear } = useAction(reload);
   const users = data.users ?? [];
   const alerts = data.alerts ?? [];
 
@@ -29,17 +27,29 @@ export default function AdminPage({ onUsersChanged }: { onUsersChanged: () => vo
         <p>{t("admin.how3")}</p>
         <p>{t("admin.how4")}</p>
         <p>{t("admin.how5")}</p>
+        <p>{t("admin.how6")}</p>
       </HowItWorks>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <Card title={t("admin.users")} role={tv("role", "ADMINISTRATOR")} note={t("admin.usersNote")}>
           <div className="space-y-2">
             {users.map((u) => (
               <div key={String(u.user_id)} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
-                <span className="mr-auto flex flex-wrap items-center gap-2">
-                  <strong>{u.username}</strong> <Badge tone="plain">{roles(u.roles)}</Badge>
-                  {u.active_flag === "Y" ? <Badge tone="ok">{t("admin.isActive")}</Badge> : <Badge tone="bad">{t("admin.isInactive")}</Badge>}
+                <span className="mr-auto">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <strong>{u.username}</strong> <Badge tone="plain">{roles(u.roles)}</Badge>
+                    {u.active_flag === "Y" ? <Badge tone="ok">{t("admin.isActive")}</Badge> : <Badge tone="bad">{t("admin.isInactive")}</Badge>}
+                    {u.locked_flag === "Y" && <Badge tone="bad">{t("admin.locked")}</Badge>}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {u.last_login_at ? t("admin.lastLogin", { time: format(u.last_login_at) }) : t("admin.neverLoggedIn")}
+                    {Number(u.failed_login_count) > 0 && ` · ${t("admin.failed", { count: u.failed_login_count })}`}
+                  </span>
                 </span>
+                <Button kind="plain" disabled={busy} onClick={() => {
+                  const password = window.prompt(t("admin.passwordPrompt", { user: u.username }));
+                  if (password !== null) run(`users/${u.user_id}/password`, { password }, () => t("ok.password", { id: u.username }));
+                }}>{t("admin.setPassword")}</Button>
                 {u.active_flag === "Y"
                   ? <Button kind="danger" disabled={busy} onClick={() => run(`users/${u.user_id}/active`, { active: false }, () => t("ok.userInactive", { id: u.username }))}>{t("admin.deactivate")}</Button>
                   : <Button disabled={busy} onClick={() => run(`users/${u.user_id}/active`, { active: true }, () => t("ok.userActive", { id: u.username }))}>{t("admin.activate")}</Button>}
@@ -105,8 +115,11 @@ export default function AdminPage({ onUsersChanged }: { onUsersChanged: () => vo
       </Card>
 
       <Card title={t("admin.audit")} note={t("admin.auditNote")}>
-        <Table search rows={data.audit ?? []} columns={[["action_at", t("admin.colTime")], ["username", t("admin.colUser")], ["action_name", t("admin.colAction")],
-          ["entity_name", t("admin.colTable")], ["entity_id", t("admin.colRowId")], ["details", t("admin.colDetails")]]} />
+        {/* Own scroll area: the log can hold many rows, the page stays short. */}
+        <div className="max-h-[36rem] overflow-y-auto">
+          <Table search rows={data.audit ?? []} columns={[["action_at", t("admin.colTime")], ["username", t("admin.colUser")], ["action_name", t("admin.colAction")],
+            ["entity_name", t("admin.colTable")], ["entity_id", t("admin.colRowId")], ["details", t("admin.colDetails")]]} />
+        </div>
       </Card>
     </div>
   );

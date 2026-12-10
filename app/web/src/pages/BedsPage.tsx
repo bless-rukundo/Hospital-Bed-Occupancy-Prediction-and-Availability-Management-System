@@ -1,8 +1,11 @@
 // Daily work: the bed board, patients, admission requests and admissions.
 // Every button calls one PL/SQL procedure through the API; Oracle decides if it is allowed.
+// Each role only sees its own work (and only loads the data it may read):
+//   RECEPTIONIST register patients, ask for beds      NURSE  approve/reject, admit, discharge, clean
+//   DOCTOR       recommend discharge
 // Texts follow the chosen language; the values sent to Oracle (AVAILABLE, EMERGENCY, FEMALE...) stay the same.
 import { useState, type FormEvent } from "react";
-import type { Row } from "../api";
+import { hasRole, type Me, type Row } from "../api";
 import { Rich, useT } from "../i18n";
 import RoomMap, { Legend } from "./RoomMap";
 import { Badge, Button, Card, Empty, Field, HowItWorks, ResultBox, StatTile, Table, format, inputStyle, useAction, useData } from "../ui";
@@ -20,9 +23,16 @@ function formValues(event: FormEvent<HTMLFormElement>) {
   return values;
 }
 
-export default function BedsPage() {
+export default function BedsPage({ me }: { me: Me }) {
   const { t, tv } = useT();
-  const { data, reload, loading } = useData(["departments", "beds", "patients", "requests", "admissions"]);
+  const isReceptionist = hasRole(me, "RECEPTIONIST");
+  const isNurse = hasRole(me, "NURSE");
+  const isDoctor = hasRole(me, "DOCTOR");
+  const { data, reload, loading } = useData([
+    "departments", "beds", "patients",
+    ...(isReceptionist || isNurse ? ["requests"] : []),
+    ...(isNurse || isDoctor ? ["admissions"] : []),
+  ]);
   // Rooms are loaded on their own: if the room view is not installed yet, the rest of the page still works.
   const roomData = useData(["rooms"]);
   const { result, run, busy, clear } = useAction(() => {
@@ -66,9 +76,9 @@ export default function BedsPage() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <StatTile label={t("beds.tileBeds")} value={beds.length} hint={t("beds.tileBedsHint", { rooms: rooms.length, count: departments.length })} />
         <StatTile label={t("status.AVAILABLE")} value={count("AVAILABLE")} hint={t("beds.tileAvailableHint")} tone="text-ok-ink" />
-        <StatTile label={t("status.OCCUPIED")} value={count("OCCUPIED")} hint={t("beds.tileOccupiedHint", { count: active.length })} tone="text-accent-text" />
+        <StatTile label={t("status.OCCUPIED")} value={count("OCCUPIED")} hint={t("beds.tileOccupiedHint", { count: count("OCCUPIED") })} tone="text-accent-text" />
         <StatTile label={t("status.CLEANING")} value={count("CLEANING")} hint={t("beds.tileCleaningHint")} tone="text-warn-ink" />
-        <StatTile label={t("beds.tileWaiting")} value={pending.length} hint={t("beds.tileWaitingHint")} />
+        {(isReceptionist || isNurse) && <StatTile label={t("beds.tileWaiting")} value={pending.length} hint={t("beds.tileWaitingHint")} />}
       </div>
 
       <HowItWorks title={t("beds.howTitle")}>
@@ -123,14 +133,14 @@ export default function BedsPage() {
               <span className="text-xs text-muted">👆 {t("rooms.clickHint")}</span>
             </div>
             <RoomMap departments={departments} rooms={rooms} beds={beds} filter={filter} busy={busy}
-              onClean={(b) => run(`beds/${b.bed_id}/clean`, {}, () => t("ok.clean", { id: b.bed_code }))} />
+              onClean={isNurse ? (b) => run(`beds/${b.bed_id}/clean`, {}, () => t("ok.clean", { id: b.bed_code })) : undefined} />
             <p className="mt-3 text-xs text-muted">ℹ️ {t("rooms.source")}</p>
           </>
         )}
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card title={t("beds.registerTitle")} role={tv("role", "RECEPTIONIST")} note={t("beds.registerNote")}>
+      {(isReceptionist || isNurse) && <div className="grid gap-4 md:grid-cols-2">
+        {isReceptionist && <Card title={t("beds.registerTitle")} role={tv("role", "RECEPTIONIST")} note={t("beds.registerNote")}>
           <form className="space-y-2" onSubmit={(e) => {
             const v = formValues(e);
             run("patients", { hospitalNumber: v.hospitalNumber, firstName: v.firstName, lastName: v.lastName,
@@ -153,9 +163,9 @@ export default function BedsPage() {
             </Field>
             <Button type="submit" disabled={busy}>{busy ? working : t("beds.register")}</Button>
           </form>
-        </Card>
+        </Card>}
 
-        <Card title={t("beds.requestTitle")} role={tv("role", "RECEPTIONIST")} note={t("beds.requestNote")}>
+        {isReceptionist && <Card title={t("beds.requestTitle")} role={tv("role", "RECEPTIONIST")} note={t("beds.requestNote")}>
           <form className="space-y-2" onSubmit={(e) => {
             const v = formValues(e);
             run("requests", { patientId: Number(v.patientId), departmentId: Number(v.departmentId), priority: v.priority },
@@ -170,9 +180,9 @@ export default function BedsPage() {
             </Field>
             <Button type="submit" disabled={busy}>{busy ? working : t("beds.sendRequest")}</Button>
           </form>
-        </Card>
+        </Card>}
 
-        <Card title={t("beds.admitTitle")} role={tv("role", "NURSE")} note={t("beds.admitNote")}>
+        {isNurse && <Card title={t("beds.admitTitle")} role={tv("role", "NURSE")} note={t("beds.admitNote")}>
           <form className="space-y-2" onSubmit={(e) => {
             const v = formValues(e);
             run("admissions", { patientId: Number(v.patientId), departmentId: Number(v.departmentId) },
@@ -184,36 +194,36 @@ export default function BedsPage() {
             </Field>
             <Button type="submit" disabled={busy}>{busy ? working : t("beds.admit")}</Button>
           </form>
-        </Card>
-      </div>
+        </Card>}
 
-      <Card title={t("beds.waitingTitle")} role={tv("role", "NURSE")} note={t("beds.waitingNote")}>
-        {pending.length === 0 ? <Empty>{t("beds.noWaiting")}</Empty> : (
-          <div className="space-y-2">
-            {pending.map((r) => (
-              <div key={String(r.request_id)} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
-                <span className="mr-auto">
-                  <span className="text-muted">#{r.request_id}</span> <strong>{r.patient_name}</strong> → {r.department_name}{" "}
-                  <Badge tone={r.priority_level === "EMERGENCY" ? "bad" : r.priority_level === "URGENT" ? "warn" : "plain"}>
-                    {tv("priority", r.priority_level)}
-                  </Badge>
-                  <span className="block text-xs text-muted">{t("beds.asked", { time: format(r.requested_at) })}</span>
-                </span>
-                <Button disabled={busy}
-                  onClick={() => run(`requests/${r.request_id}/approve`, {}, (id) => t("ok.approved", { id }))}>
-                  {t("beds.approve")}
-                </Button>
-                <Button kind="danger" disabled={busy} onClick={() => {
-                  const reason = window.prompt(t("beds.rejectPrompt"));
-                  if (reason !== null) run(`requests/${r.request_id}/reject`, { reason }, () => t("ok.rejected", { id: r.request_id }));
-                }}>{t("beds.reject")}</Button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+        {isNurse && <Card title={t("beds.waitingTitle")} role={tv("role", "NURSE")} note={t("beds.waitingNote")}>
+          {pending.length === 0 ? <Empty>{t("beds.noWaiting")}</Empty> : (
+            <div className="space-y-2">
+              {pending.map((r) => (
+                <div key={String(r.request_id)} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+                  <span className="mr-auto">
+                    <span className="text-muted">#{r.request_id}</span> <strong>{r.patient_name}</strong> → {r.department_name}{" "}
+                    <Badge tone={r.priority_level === "EMERGENCY" ? "bad" : r.priority_level === "URGENT" ? "warn" : "plain"}>
+                      {tv("priority", r.priority_level)}
+                    </Badge>
+                    <span className="block text-xs text-muted">{t("beds.asked", { time: format(r.requested_at) })}</span>
+                  </span>
+                  <Button disabled={busy}
+                    onClick={() => run(`requests/${r.request_id}/approve`, {}, (id) => t("ok.approved", { id }))}>
+                    {t("beds.approve")}
+                  </Button>
+                  <Button kind="danger" disabled={busy} onClick={() => {
+                    const reason = window.prompt(t("beds.rejectPrompt"));
+                    if (reason !== null) run(`requests/${r.request_id}/reject`, { reason }, () => t("ok.rejected", { id: r.request_id }));
+                  }}>{t("beds.reject")}</Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>}
+      </div>}
 
-      <Card title={t("beds.inBedTitle")} role={t("beds.inBedRoles")} note={t("beds.inBedNote")}>
+      {(isNurse || isDoctor) && <Card title={t("beds.inBedTitle")} role={t("beds.inBedRoles")} note={t("beds.inBedNote")}>
         {active.length === 0 ? <Empty>{t("beds.noneAdmitted")}</Empty> : (
           <div className="space-y-2">
             {active.map((a) => (
@@ -224,19 +234,19 @@ export default function BedsPage() {
                   <span className="block text-xs text-muted">{t("beds.since", { time: format(a.admitted_at) })}</span>
                   {a.notes && <span className="block text-xs text-muted">{t("beds.doctorNote", { note: a.notes })}</span>}
                 </span>
-                <Button kind="plain" disabled={busy} onClick={() => {
+                {isDoctor && <Button kind="plain" disabled={busy} onClick={() => {
                   const note = window.prompt(t("beds.notePrompt"));
                   if (note !== null) run(`admissions/${a.admission_id}/recommend`, { note }, () => t("ok.recommended", { id: a.admission_id }));
-                }}>{t("beds.recommend")}</Button>
-                <Button disabled={busy}
+                }}>{t("beds.recommend")}</Button>}
+                {isNurse && <Button disabled={busy}
                   onClick={() => run(`admissions/${a.admission_id}/discharge`, {}, () => t("ok.discharged", { id: a.admission_id }))}>
                   {t("beds.discharge")}
-                </Button>
+                </Button>}
               </div>
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
 
       <Card title={t("beds.patientsTitle")} note={t("beds.patientsNote")}>
         <Table search rows={patients.map((p) => ({ ...p, sex: tv("sex", p.sex) }))}

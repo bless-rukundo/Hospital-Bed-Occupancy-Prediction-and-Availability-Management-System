@@ -53,7 +53,7 @@ export function Legend() {
 }
 
 export default function RoomMap({ departments, rooms, beds, filter, busy, onClean }: {
-  departments: Row[]; rooms: Row[]; beds: Row[]; filter: string; busy: boolean; onClean: (bed: Row) => void;
+  departments: Row[]; rooms: Row[]; beds: Row[]; filter: string; busy: boolean; onClean?: (bed: Row) => void;   // only for nurses
 }) {
   const { t, tv } = useT();
   const [selected, setSelected] = useState<number | null>(null);
@@ -95,7 +95,7 @@ export default function RoomMap({ departments, rooms, beds, filter, busy, onClea
                       isOpen ? "ring-2 ring-accent ring-offset-2 ring-offset-surface-2" : ""}`}>
                     <span className="flex items-center justify-between gap-1">
                       <span className="font-semibold">{r.room_number}</span>
-                      {r.room_type !== "GENERAL" && <span className="text-[10px] uppercase tracking-wide text-muted">{tv("roomType", r.room_type)}</span>}
+                      {r.room_type !== "GENERAL" && <span className="text-xs uppercase tracking-wide text-muted">{tv("roomType", r.room_type)}</span>}
                     </span>
                     <span className="mt-1 flex items-baseline gap-1">
                       <span className={`text-2xl font-semibold tabular-nums ${Number(r.free_beds) === 0 ? "text-bad-ink" : "text-ok-ink"}`}>{r.free_beds}</span>
@@ -136,7 +136,7 @@ export default function RoomMap({ departments, rooms, beds, filter, busy, onClea
                           <Badge tone={bedTone[String(b.bed_status)] ?? "plain"}>{tv("status", b.bed_status)}</Badge></span>
                         <span className="block truncate text-xs text-muted">{b.patient_name ?? tv("statusAbout", b.bed_status)}</span>
                       </span>
-                      {b.bed_status === "CLEANING" && (
+                      {b.bed_status === "CLEANING" && onClean && (
                         <Button kind="plain" disabled={busy} onClick={() => onClean(b)}>{t("beds.markClean")}</Button>
                       )}
                     </div>
