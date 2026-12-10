@@ -1,26 +1,33 @@
 // Read-only routes (GET). They only SELECT from tables and the approved reporting views.
+//
+// publicReads: totals only (beds per department/room, findings charts) - no names, no login needed.
+// reads:       personal or internal data - login needed, and each route says which roles may read it
+//              (data protection: a receptionist does not see the audit log, an administrator does
+//              not see patients).
 import { Router } from "express";
 import { query } from "./db.js";
+import { allowRoles } from "./auth.js";
 
+export const publicReads = Router();
 export const reads = Router();
 
-reads.get("/users", async (_req, res) => {
+reads.get("/users", allowRoles("ADMINISTRATOR"), async (_req, res) => {
   res.json(await query(`
-    SELECT u.user_id, u.username, u.active_flag, u.staff_id,
-           s.first_name || ' ' || s.last_name AS full_name,
+    SELECT u.user_id, u.username, u.active_flag, u.locked_flag, u.failed_login_count,
+           u.last_login_at, u.staff_id, s.first_name || ' ' || s.last_name AS full_name,
            (SELECT LISTAGG(r.role_name, ', ') WITHIN GROUP (ORDER BY r.role_name)
               FROM user_roles r WHERE r.user_id = u.user_id) AS roles
       FROM app_users u LEFT JOIN staff s ON s.staff_id = u.staff_id
      ORDER BY u.user_id`));
 });
 
-reads.get("/departments", async (_req, res) => {
+publicReads.get("/departments", async (_req, res) => {
   res.json(await query(`SELECT * FROM v_bed_summary ORDER BY department_name`));
 });
 
 // Rooms: total, free, occupied and cleaning beds, the room reminder threshold and state
 // (OK, ALMOST_FULL, FULL), and the id of the room's OPEN reminder alert, if any.
-reads.get("/rooms", async (_req, res) => {
+publicReads.get("/rooms", async (_req, res) => {
   res.json(await query(`
     SELECT s.*,
            (SELECT MAX(a.alert_id) FROM capacity_alerts a
@@ -30,6 +37,7 @@ reads.get("/rooms", async (_req, res) => {
      ORDER BY s.department_name, s.room_number`));
 });
 
+// Any logged-in user: the bed board (shows the patient in each bed).
 reads.get("/beds", async (_req, res) => {
   res.json(await query(`
     SELECT b.bed_id, b.bed_code, b.bed_status, b.last_status_at, r.room_id, r.room_number,
@@ -43,14 +51,14 @@ reads.get("/beds", async (_req, res) => {
      ORDER BY d.department_name, r.room_number, b.bed_code`));
 });
 
-reads.get("/patients", async (_req, res) => {
+reads.get("/patients", allowRoles("RECEPTIONIST", "NURSE", "DOCTOR"), async (_req, res) => {
   res.json(await query(`
     SELECT patient_id, hospital_number, first_name, last_name, date_of_birth, sex, phone_number,
            TRUNC(MONTHS_BETWEEN(SYSDATE, date_of_birth) / 12) AS age
       FROM patients ORDER BY patient_id DESC`));
 });
 
-reads.get("/admissions", async (_req, res) => {
+reads.get("/admissions", allowRoles("NURSE", "DOCTOR"), async (_req, res) => {
   res.json(await query(`
     SELECT a.admission_id, a.admission_status, a.admitted_at, a.discharged_at, a.notes,
            p.patient_id, p.first_name || ' ' || p.last_name AS patient_name,
@@ -63,7 +71,7 @@ reads.get("/admissions", async (_req, res) => {
      FETCH FIRST 50 ROWS ONLY`));
 });
 
-reads.get("/requests", async (_req, res) => {
+reads.get("/requests", allowRoles("RECEPTIONIST", "NURSE"), async (_req, res) => {
   res.json(await query(`
     SELECT r.request_id, r.request_status, r.priority_level, r.requested_at, r.review_note,
            p.first_name || ' ' || p.last_name AS patient_name, d.department_name
@@ -74,7 +82,7 @@ reads.get("/requests", async (_req, res) => {
      FETCH FIRST 50 ROWS ONLY`));
 });
 
-reads.get("/alerts", async (_req, res) => {
+reads.get("/alerts", allowRoles("ADMINISTRATOR"), async (_req, res) => {
   res.json(await query(`
     SELECT a.alert_id, a.alert_type, a.alert_status, a.occupancy_pct, a.alert_message,
            a.created_at, a.resolved_at, d.department_name, r.room_number
@@ -84,7 +92,7 @@ reads.get("/alerts", async (_req, res) => {
      FETCH FIRST 50 ROWS ONLY`));
 });
 
-reads.get("/audit", async (_req, res) => {
+reads.get("/audit", allowRoles("ADMINISTRATOR"), async (_req, res) => {
   res.json(await query(`
     SELECT a.audit_id, a.action_at, a.action_name, a.entity_name, a.entity_id, a.details, u.username
       FROM audit_log a LEFT JOIN app_users u ON u.user_id = a.app_user_id
@@ -117,7 +125,7 @@ const findings: Record<string, string> = {
   kaggle: `SELECT * FROM v_kaggle_service_demand ORDER BY refusal_pct DESC`,
 };
 
-reads.get("/findings/:name", async (req, res) => {
+publicReads.get("/findings/:name", async (req, res) => {
   const sql = findings[req.params.name];
   if (!sql) {
     res.status(404).json({ error: `Unknown finding "${req.params.name}"` });

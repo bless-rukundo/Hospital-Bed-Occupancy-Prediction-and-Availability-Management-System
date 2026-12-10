@@ -17,7 +17,21 @@ copy .env.example .env      # then put your HBOPAMS password in .env
 npm run dev                 # http://localhost:4000/api/health
 ```
 
-The acting user is sent in the `x-user-id` header (the user chosen in the web app).
+Login: `POST /api/login` checks the username and password in Oracle (`pkg_security.login`) and
+returns a session token. Every other route except `/api/health`, `/api/departments`, `/api/rooms`
+and `/api/findings/*` (totals only, no names) needs `Authorization: Bearer <token>`. The acting
+user always comes from that token, never from the browser.
+
+| Route | Who may read it |
+|---|---|
+| `/departments`, `/rooms`, `/findings/*` | Everyone (totals only) |
+| `/beds`, `/me`, `/chat` | Any logged-in user |
+| `/patients` | Receptionist, nurse, doctor |
+| `/requests` | Receptionist, nurse |
+| `/admissions` | Nurse, doctor |
+| `/users`, `/alerts`, `/audit` | Administrator |
+
+Every change (POST) is also checked by Oracle itself (role, active account).
 
 ## Files
 
@@ -25,7 +39,8 @@ The acting user is sent in the `x-user-id` header (the user chosen in the web ap
 |---|---|
 | `src/server.ts` | Starts Express, adds the routes and turns Oracle errors into `{ "error": "ORA-..." }` |
 | `src/db.ts` | Connection pool; `query()` for SELECTs, `callPlsql()` for package calls (COMMIT or ROLLBACK) |
-| `src/reads.ts` | GET routes: users, departments, beds, patients, admissions, requests, alerts, audit log, findings |
+| `src/auth.ts` | Login, logout, `/me`; `requireLogin` and `allowRoles` checks |
+| `src/reads.ts` | GET routes: public totals, and users, beds, patients, admissions, requests, alerts, audit log by role |
 | `src/actions.ts` | POST routes: one per package procedure |
 
 ## Routes

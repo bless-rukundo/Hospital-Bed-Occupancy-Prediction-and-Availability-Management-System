@@ -1,22 +1,15 @@
 // Action routes (POST). Every change goes through a PL/SQL package procedure,
 // so the role checks, business rules, triggers and audit log in Oracle always apply.
-// The acting user comes from the "x-user-id" header (the user chosen in the web app).
+// The acting user is the logged-in user (from the session token, see auth.ts), never a value
+// the browser chooses. Oracle then checks that user's role and that the account is active.
 import { Router, type Request } from "express";
-import { callPlsql, query, OUT_NUMBER } from "./db.js";
+import { callPlsql, OUT_NUMBER } from "./db.js";
 
 export const actions = Router();
 
-function actingUser(req: Request): number | null {
-  const id = Number(req.header("x-user-id"));
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
-
+const actingUser = (req: Request): number => req.user!.userId;
 // The staff record linked to the acting user (needed for admit, discharge and cleaning).
-async function staffOf(userId: number | null): Promise<number | null> {
-  if (userId === null) return null;
-  const rows = await query(`SELECT staff_id FROM app_users WHERE user_id = :id`, { id: userId });
-  return (rows[0]?.staff_id as number | undefined) ?? null;
-}
+const staffOf = (req: Request): number | null => req.user!.staffId;
 
 // RECEPTIONIST: register a patient
 actions.post("/patients", async (req, res) => {
@@ -55,10 +48,9 @@ actions.post("/requests/:id/reject", async (req, res) => {
 
 // NURSE: admit a patient directly
 actions.post("/admissions", async (req, res) => {
-  const user = actingUser(req);
   const out = await callPlsql(
     `BEGIN pkg_bed_management.admit_patient(:u, :p, :d, :s, NULL, :id); END;`,
-    { u: user, p: req.body.patientId, d: req.body.departmentId, s: await staffOf(user), id: OUT_NUMBER });
+    { u: actingUser(req), p: req.body.patientId, d: req.body.departmentId, s: staffOf(req), id: OUT_NUMBER });
   res.json({ message: `Patient admitted: admission ${out.id}`, id: out.id });
 });
 
@@ -71,17 +63,15 @@ actions.post("/admissions/:id/recommend", async (req, res) => {
 
 // NURSE: discharge (the bed goes to CLEANING)
 actions.post("/admissions/:id/discharge", async (req, res) => {
-  const user = actingUser(req);
   await callPlsql(`BEGIN pkg_bed_management.discharge_patient(:u, :a, :s); END;`,
-    { u: user, a: Number(req.params.id), s: await staffOf(user) });
+    { u: actingUser(req), a: Number(req.params.id), s: staffOf(req) });
   res.json({ message: `Admission ${req.params.id} discharged; the bed is now CLEANING` });
 });
 
 // NURSE: confirm a bed is clean (CLEANING -> AVAILABLE)
 actions.post("/beds/:id/clean", async (req, res) => {
-  const user = actingUser(req);
   await callPlsql(`BEGIN pkg_bed_management.mark_bed_clean(:u, :b, :s); END;`,
-    { u: user, b: Number(req.params.id), s: await staffOf(user) });
+    { u: actingUser(req), b: Number(req.params.id), s: staffOf(req) });
   res.json({ message: `Bed ${req.params.id} is AVAILABLE again` });
 });
 
@@ -105,4 +95,11 @@ actions.post("/users/:id/active", async (req, res) => {
   await callPlsql(`BEGIN pkg_security.set_user_active(:u, :target, :flag); END;`,
     { u: actingUser(req), target: Number(req.params.id), flag });
   res.json({ message: `User ${req.params.id} is now ${flag === "Y" ? "active" : "inactive"}` });
+});
+
+// ADMINISTRATOR: set a user's password (also unlocks a locked account and ends its sessions)
+actions.post("/users/:id/password", async (req, res) => {
+  await callPlsql(`BEGIN pkg_security.set_password(:u, :target, :password); END;`,
+    { u: actingUser(req), target: Number(req.params.id), password: String(req.body.password ?? "") });
+  res.json({ message: `Password set for user ${req.params.id}; the account is unlocked` });
 });

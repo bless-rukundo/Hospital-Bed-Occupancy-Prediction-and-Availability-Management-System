@@ -2,7 +2,8 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import { openPool } from "./db.js";
-import { reads } from "./reads.js";
+import { publicReads, reads } from "./reads.js";
+import { auth, me, requireLogin } from "./auth.js";
 import { actions } from "./actions.js";
 import { chat } from "./chat.js";
 import { AiError } from "./ai.js";
@@ -14,6 +15,12 @@ app.use(express.json());
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
 });
+// Open to everyone: login and the totals shown on the start page and the findings dashboard.
+app.use("/api", auth);
+app.use("/api", publicReads);
+// Everything below needs a valid login (see auth.ts).
+app.use("/api", requireLogin);
+app.use("/api", me);
 app.use("/api", reads);
 app.use("/api", actions);
 app.use("/api", chat);
