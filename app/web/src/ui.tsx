@@ -33,7 +33,7 @@ export function Badge({ children, tone = "accent" }: { children: ReactNode; tone
     warn: "bg-warn-bg text-warn-ink",
     plain: "bg-surface-2 text-muted",
   }[tone];
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${style}`}>{children}</span>;
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${style}`}>{children}</span>;
 }
 
 // A number with a label, for the summary rows at the top of a page.
@@ -138,14 +138,14 @@ export function Button({ children, onClick, kind = "primary", type = "button", d
   }[kind];
   return (
     <button type={type} onClick={onClick} disabled={disabled} title={title}
-      className={`rounded-lg px-3 py-1.5 text-sm font-medium transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 ${style}`}>
+      className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 ${style}`}>
       {children}
     </button>
   );
 }
 
 export const inputStyle =
-  "w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink outline-none transition " +
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition " +
   "focus:border-accent focus:ring-2 focus:ring-accent/25";
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {

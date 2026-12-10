@@ -1,4 +1,19 @@
 @import "tailwindcss";
+/* Inter: a clear, professional screen font. Bundled with the app (npm package), so it also
+   works without internet during a presentation. */
+@import "@fontsource-variable/inter";
+
+/* Font sizes one step larger than Tailwind's defaults, so labels stay readable on a projector
+   or in a screen recording. Every page uses these names, so this one place sets them all. */
+@theme {
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --text-xs: 0.8125rem;            /* 13px (was 12px) */
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;            /* 15px (was 14px) */
+  --text-sm--line-height: 1.45rem;
+  --text-base: 1.0625rem;          /* 17px (was 16px) */
+  --text-base--line-height: 1.6rem;
+}
 
 /* Colour tokens. Light is the default; dark is used when <html data-theme="dark"> (see theme.tsx).
    Pages use these names (bg-surface, text-muted, border-line, ...) instead of fixed colours,
@@ -59,7 +74,9 @@
 }
 
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";   /* Inter: clearer 1 / l / I and a single-storey a */
+  -webkit-font-smoothing: antialiased;
   background: var(--page);
   color: var(--ink);
   transition: background-color 0.2s, color 0.2s;
