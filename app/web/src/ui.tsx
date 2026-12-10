@@ -1,6 +1,6 @@
 // Small shared building blocks used by every page. Colours are the tokens from index.css
 // (bg-surface, text-muted, ...), so everything follows the light / dark switch.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getData, postAction, type Row } from "./api";
 import { useT } from "./i18n";
 
@@ -64,26 +64,46 @@ export function HowItWorks({ title, children }: { title?: string; children: Reac
 // Green box when an action worked, red box with the Oracle message when it was refused.
 export type Result = { ok: boolean; text: string } | null;
 
+// The answer to an action (accepted or refused by Oracle), shown as a pop-up at the top of the
+// screen, under the top bar, wherever the page is scrolled. It closes by itself after 4 seconds
+// (the thin bar shows the time left) or with ✕. Colours and texts are the usual green / red ones.
+const RESULT_SECONDS = 4;
+
 export function ResultBox({ result, onClose }: { result: Result; onClose?: () => void }) {
   const { t } = useT();
+  // The latest onClose is kept in a ref, so the page re-drawing (e.g. reloading its data after
+  // the action) does not restart the 4 seconds; only a new message does.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!result) return;
+    const timer = setTimeout(() => close.current?.(), RESULT_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [result]);
   if (!result) return null;
   return (
-    <div role="status"
-      className={`fade-in sticky top-2 z-10 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-md ${
-        result.ok ? "border-ok-line bg-ok-bg text-ok-ink" : "border-bad-line bg-bad-bg text-bad-ink"
-      }`}>
-      <span className="mr-auto">
-        <strong>{result.ok ? t("ui.done") : t("ui.refused")}</strong>
-        {result.text}
-        {!result.ok && (
-          <span className="mt-1 block text-xs opacity-80">
-            {t("ui.oracleNote")}
-          </span>
+    <div className="pointer-events-none fixed inset-x-0 top-20 z-50 flex justify-center px-4">
+      <div role={result.ok ? "status" : "alert"}
+        className={`toast-in pointer-events-auto relative flex w-full max-w-xl items-start gap-3 overflow-hidden rounded-xl border px-4 py-3 text-sm shadow-xl ${
+          result.ok ? "border-ok-line bg-ok-bg text-ok-ink" : "border-bad-line bg-bad-bg text-bad-ink"
+        }`}>
+        <span className="mr-auto">
+          <strong>{result.ok ? t("ui.done") : t("ui.refused")}</strong>
+          {result.text}
+          {!result.ok && (
+            <span className="mt-1 block text-xs opacity-80">
+              {t("ui.oracleNote")}
+            </span>
+          )}
+        </span>
+        {onClose && (
+          <button onClick={onClose} aria-label={t("ui.closeMessage")} className="rounded px-1 opacity-70 hover:opacity-100">✕</button>
         )}
-      </span>
-      {onClose && (
-        <button onClick={onClose} aria-label={t("ui.closeMessage")} className="rounded px-1 opacity-70 hover:opacity-100">✕</button>
-      )}
+        {/* Time left before the message closes. key: restarts for every new message. */}
+        <span key={result.text + String(result.ok)} aria-hidden
+          className="toast-timer absolute bottom-0 left-0 h-1 bg-current opacity-30"
+          style={{ animationDuration: `${RESULT_SECONDS}s` }} />
+      </div>
     </div>
   );
 }
