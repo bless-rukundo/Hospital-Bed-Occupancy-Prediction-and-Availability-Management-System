@@ -55,9 +55,12 @@ export async function getData(path: string): Promise<Row[]> {
   return handle<Row[]>(await fetch(`/api/${path}`, { headers: headers() }));
 }
 
-export async function postAction(path: string, body: object = {}): Promise<{ message: string; id?: number }> {
+// The answer to an action: Oracle's message, the new row's id, and sometimes more (e.g. the forecast).
+export type ActionAnswer = { message: string; id?: number } & Row;
+
+export async function postAction(path: string, body: object = {}): Promise<ActionAnswer> {
   const response = await fetch(`/api/${path}`, { method: "POST", headers: headers(true), body: JSON.stringify(body) });
-  return handle<{ message: string; id?: number }>(response);
+  return handle<ActionAnswer>(response);
 }
 
 export async function postJson<T>(path: string, body: object): Promise<T> {

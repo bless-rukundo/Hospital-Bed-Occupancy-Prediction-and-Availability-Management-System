@@ -1,7 +1,7 @@
 // Small shared building blocks used by every page. Colours are the tokens from index.css
 // (bg-surface, text-muted, ...), so everything follows the light / dark switch.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { getData, postAction, type Row } from "./api";
+import { getData, postAction, type ActionAnswer, type Row } from "./api";
 import { useT } from "./i18n";
 
 export function Card({ title, children, note, role, right }: {
@@ -113,11 +113,11 @@ export function ResultBox({ result, onClose }: { result: Result; onClose?: () =>
 export function useAction(onDone: () => void) {
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
-  const run = async (path: string, body: object = {}, done?: (id: number | undefined) => string) => {
+  const run = async (path: string, body: object = {}, done?: (id: number | undefined, answer: ActionAnswer) => string) => {
     setBusy(true);
     try {
       const answer = await postAction(path, body);
-      setResult({ ok: true, text: done ? done(answer.id) : answer.message });
+      setResult({ ok: true, text: done ? done(answer.id, answer) : answer.message });
     } catch (error) {
       setResult({ ok: false, text: (error as Error).message });
     }

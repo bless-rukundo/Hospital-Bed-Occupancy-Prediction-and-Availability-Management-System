@@ -3,7 +3,7 @@
 // The acting user is the logged-in user (from the session token, see auth.ts), never a value
 // the browser chooses. Oracle then checks that user's role and that the account is active.
 import { Router, type Request } from "express";
-import { callPlsql, OUT_NUMBER } from "./db.js";
+import { callPlsql, OUT_NUMBER, query } from "./db.js";
 
 export const actions = Router();
 
@@ -102,4 +102,26 @@ actions.post("/users/:id/password", async (req, res) => {
   await callPlsql(`BEGIN pkg_security.set_password(:u, :target, :password); END;`,
     { u: actingUser(req), target: Number(req.params.id), password: String(req.body.password ?? "") });
   res.json({ message: `Password set for user ${req.params.id}; the account is unlocked` });
+});
+
+// ADMINISTRATOR: forecast next month's occupancy of every REM-20 ward (pkg_occupancy_forecast).
+// No method chosen = Oracle uses the method with the lowest error in the backtest. Oracle closes
+// the alerts of the earlier forecast, and the trigger trg_forecast_capacity_alert raises new ones.
+actions.post("/forecast", async (req, res) => {
+  const method = ["MOVING_AVG_3", "SEASONAL_TREND"].includes(req.body.method) ? req.body.method : null;
+  await callPlsql(`BEGIN pkg_occupancy_forecast.forecast_next_month(:u, :m); END;`,
+    { u: actingUser(req), m: method });
+  // What was just stored, for the message on the page (read only).
+  const [done] = await query(
+    `SELECT target_year || '-' || LPAD(target_month, 2, '0') AS month, forecast_method AS method,
+            COUNT(*) AS predictions,
+            (SELECT COUNT(*) FROM capacity_alerts
+              WHERE alert_type = 'FORECAST_CAPACITY' AND alert_status = 'OPEN') AS alerts
+       FROM occupancy_forecasts
+      WHERE actual_occupancy_pct IS NULL
+      GROUP BY target_year, target_month, forecast_method
+      ORDER BY target_year DESC, target_month DESC
+      FETCH FIRST 1 ROW ONLY`);
+  res.json({ message: `Forecast for ${done.month} stored with ${done.method}: ${done.predictions} ward predictions, `
+    + `${done.alerts} forecast alert(s) open`, id: Number(done.predictions), ...done });
 });

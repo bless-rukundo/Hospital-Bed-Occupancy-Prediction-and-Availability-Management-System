@@ -1,14 +1,16 @@
 // Administrator work: users (activate / deactivate, set password, see locked accounts),
-// alert thresholds, alerts and the audit log.
+// alert thresholds, the occupancy forecast, alerts and the audit log.
 import { Rich, useT } from "../i18n";
 import { Badge, Button, Card, HowItWorks, ResultBox, StatTile, Table, format, useAction, useData } from "../ui";
 
 export default function AdminPage() {
   const { t, tv, roles } = useT();
-  const { data, reload } = useData(["users", "departments", "rooms", "alerts", "audit"]);
+  const { data, reload } = useData(["users", "departments", "rooms", "alerts", "audit", "findings/methods"]);
   const { result, run, busy, clear } = useAction(reload);
   const users = data.users ?? [];
   const alerts = data.alerts ?? [];
+  const methods = data["findings/methods"] ?? [];   // the two methods, lowest error first
+  const openForecastAlerts = alerts.filter((a) => a.alert_type === "FORECAST_CAPACITY" && a.alert_status === "OPEN").length;
 
   return (
     <div className="space-y-4">
@@ -28,6 +30,7 @@ export default function AdminPage() {
         <p>{t("admin.how4")}</p>
         <p>{t("admin.how5")}</p>
         <p>{t("admin.how6")}</p>
+        <p>{t("admin.how7")}</p>
       </HowItWorks>
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
@@ -80,6 +83,44 @@ export default function AdminPage() {
           </div>
         </Card>
       </div>
+
+      <Card title={t("admin.forecast")} role={tv("role", "ADMINISTRATOR")} note={t("admin.forecastNote")}>
+        <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
+          {/* The two methods, as Oracle compared them on the backtest year (v_forecast_method_comparison). */}
+          <div className="space-y-2">
+            {methods.map((m, i) => (
+              <div key={String(m.forecast_method)} className="rounded-lg border border-line px-3 py-2 text-sm">
+                <span className="flex flex-wrap items-center gap-2">
+                  <strong className="font-mono text-[0.95em]">{m.forecast_method}</strong>
+                  {i === 0 && <Badge tone="ok">{t("admin.forecastBestBadge")}</Badge>}
+                </span>
+                <span className="block text-xs text-muted">
+                  {t(m.forecast_method === "MOVING_AVG_3" ? "admin.methodMovingAvg" : "admin.methodSeasonal")}
+                </span>
+                <span className="block text-xs text-muted">
+                  {t("admin.forecastError", { mae: m.mae_pct_points, rmse: m.rmse_pct_points, year: m.target_year, tested: m.forecasts_tested })}
+                </span>
+              </div>
+            ))}
+          </div>
+          <form className="flex flex-col gap-2 rounded-lg border border-line px-3 py-3 text-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const method = String(new FormData(e.currentTarget).get("method") ?? "");
+              run("forecast", { method }, (_id, a) => t("ok.forecast", { month: a.month, method: a.method, count: a.predictions, alerts: a.alerts }));
+            }}>
+            <label htmlFor="forecast-method" className="font-medium">{t("admin.forecastMethod")}</label>
+            <select id="forecast-method" name="method" defaultValue=""
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-ink">
+              <option value="">{t("admin.forecastBest")}</option>
+              <option value="MOVING_AVG_3">MOVING_AVG_3</option>
+              <option value="SEASONAL_TREND">SEASONAL_TREND</option>
+            </select>
+            <span className="text-xs text-muted">{t("admin.forecastOpen", { count: openForecastAlerts })}</span>
+            <Button type="submit" disabled={busy}>{busy ? t("admin.forecastRunning") : t("admin.forecastRun")}</Button>
+          </form>
+        </div>
+      </Card>
 
       <Card title={t("admin.roomThresholds")} role={tv("role", "ADMINISTRATOR")} note={t("admin.roomThresholdsNote")}>
         <div className="grid max-h-96 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
