@@ -16,7 +16,7 @@ source of truth; every business rule and permission check is enforced in PL/SQL.
 | Operational bed management | Departments, rooms, beds, patients, staff, users, roles, admission requests, admissions; bed lifecycle `AVAILABLE → OCCUPIED → CLEANING → AVAILABLE`; capacity alerts; audit trail | Built |
 | Historical data — Chile REM-20 | Monthly occupied/available bed-days, discharges, deaths and transfers for every public hospital ward in Chile (2014–2026) | Loaded and cleaned |
 | Historical data — Kaggle hospital beds | Patient stays, weekly requests/admissions/refusals, staff and staff schedules (with staff identity matching) | Python cleaning done; Oracle load planned |
-| Prediction | Monthly ward occupancy forecast; methods compared with MAE/RMSE; forecasts raise capacity alerts | PL/SQL baseline methods built; Python ML model planned |
+| Prediction | Monthly ward occupancy forecast with two methods (MOVING_AVG_3, SEASONAL_TREND) compared with MAE/RMSE on 2025; the better one forecasts next month and the forecasts raise capacity alerts. See [prediction/README.md](prediction/README.md) | Built (PL/SQL, checked in Python) |
 | Analytics | English reporting views answering the project questions; charts and findings | Views built; charts planned |
 | AI assistant | Answers natural-language questions using only approved read-only views | Planned |
 | User interface | Calls the PL/SQL packages and shows their error messages | Planned |
@@ -72,7 +72,7 @@ folder, then load the data and run the demo scripts.
 database/       Oracle DDL, PL/SQL packages, triggers, views, staging, demo data
 data/raw/       Source files (not committed): REM-20 CSV and Kaggle files
 src/, tests/    Python cleaning pipeline for the Kaggle files and its tests
-prediction/     Forecasting and evaluation code (planned)
+prediction/     How the prediction works, a Python check of Oracle's results and its charts
 chatbot/        Read-only AI assistant (planned)
 app/            User interface (planned)
 docs/           Pipeline notes, rubric plan, report material
