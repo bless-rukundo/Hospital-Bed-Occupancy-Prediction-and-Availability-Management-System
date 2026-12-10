@@ -70,7 +70,8 @@ ALTER TABLE capacity_alerts ADD CONSTRAINT ck_alert_room CHECK (alert_type NOT I
 ALTER TABLE capacity_alerts ADD CONSTRAINT ck_alert_status CHECK (alert_status IN ('OPEN', 'RESOLVED'));
 
 ALTER TABLE data_load_runs ADD PRIMARY KEY (load_run_id);
-ALTER TABLE data_load_runs ADD CONSTRAINT ck_load_status CHECK (load_status IN ('RUNNING', 'COMPLETED', 'FAILED'));
+ALTER TABLE data_load_runs ADD CONSTRAINT ck_load_status CHECK (load_status IN ('RUNNING', 'COMPLETED', 'FAILED', 'SKIPPED'));
+ALTER TABLE data_load_runs ADD CONSTRAINT ck_load_sync_counts CHECK (inserted_row_count >= 0 AND updated_row_count >= 0 AND unchanged_row_count >= 0);
 ALTER TABLE rejected_data_rows ADD PRIMARY KEY (rejected_row_id);
 ALTER TABLE rejected_data_rows ADD CONSTRAINT fk_rejected_load FOREIGN KEY (load_run_id) REFERENCES data_load_runs(load_run_id);
 
@@ -114,6 +115,12 @@ ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_non_negative CHECK (
     AND discharges >= 0 AND deaths >= 0 AND transfers >= 0);
 ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_deaths CHECK (deaths <= discharges);
 ALTER TABLE bed_monthly_stats ADD CONSTRAINT ck_stats_quality_flag CHECK (quality_flag IN ('OK', 'LONG_STAY', 'OVER_CAPACITY', 'INCONSISTENT', 'OUTLIER', 'SUSPECT'));
+
+-- Previous values of revised REM-20 rows (no FK to bed_monthly_stats on purpose, see the table file).
+ALTER TABLE bed_monthly_stats_history ADD CONSTRAINT pk_bed_stats_history PRIMARY KEY (history_id);
+ALTER TABLE bed_monthly_stats_history ADD CONSTRAINT fk_stats_hist_prev_load FOREIGN KEY (previous_load_run_id) REFERENCES data_load_runs(load_run_id);
+ALTER TABLE bed_monthly_stats_history ADD CONSTRAINT fk_stats_hist_revised_load FOREIGN KEY (revised_by_load_run_id) REFERENCES data_load_runs(load_run_id);
+ALTER TABLE bed_monthly_stats_history ADD CONSTRAINT ck_stats_hist_month CHECK (stat_month BETWEEN 1 AND 12);
 
 ALTER TABLE occupancy_forecasts ADD CONSTRAINT pk_occupancy_forecasts PRIMARY KEY (forecast_id);
 ALTER TABLE occupancy_forecasts ADD CONSTRAINT uq_occupancy_forecast UNIQUE (hospital_code, area_code, target_year, target_month, forecast_method);

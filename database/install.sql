@@ -31,6 +31,7 @@ PROMPT [HBOPAMS] Creating tables...
 @@tables/hospital_name_aliases.sql
 @@tables/functional_areas.sql
 @@tables/bed_monthly_stats.sql
+@@tables/bed_monthly_stats_history.sql
 @@tables/occupancy_forecasts.sql
 @@tables/kaggle_staff.sql
 @@tables/kaggle_patient_stays.sql

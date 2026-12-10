@@ -7,5 +7,13 @@ CREATE TABLE data_load_runs (
     source_row_count NUMBER DEFAULT 0 NOT NULL,
     loaded_row_count NUMBER DEFAULT 0 NOT NULL,
     rejected_row_count NUMBER DEFAULT 0 NOT NULL,
-    load_status VARCHAR2(20) DEFAULT 'RUNNING' NOT NULL
+    load_status VARCHAR2(20) DEFAULT 'RUNNING' NOT NULL,
+    -- Synchronization metadata (upgrades/add_sync_metadata.sql adds these to older databases).
+    -- SOURCE_HASH / SOURCE_MODIFIED_AT identify the exact source file version that was read.
+    source_hash VARCHAR2(128),
+    source_modified_at TIMESTAMP,
+    inserted_row_count NUMBER DEFAULT 0 NOT NULL,
+    updated_row_count NUMBER DEFAULT 0 NOT NULL,
+    unchanged_row_count NUMBER DEFAULT 0 NOT NULL,
+    error_message VARCHAR2(4000)
 );

@@ -67,6 +67,19 @@ sqlplus hbopams/your_password@localhost:1521/XEPDB1 @demo_data/build_rooms_from_
 sqlplus hbopams/your_password@localhost:1521/XEPDB1 @demo_data/link_demo_departments.sql
 ```
 
+Installed before the synchronization metadata existed (`data_load_runs` sync columns and
+`bed_monthly_stats_history`)? Add them without reinstalling (or open the file in SQL Developer and press F5):
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_sync_metadata.sql
+```
+
+Then add the incremental REM-20 sync (`pkg_rem20_load.sync_incremental`):
+
+```powershell
+sqlplus hbopams/your_password@localhost:1521/XEPDB1 @upgrades/add_rem20_incremental_sync.sql
+```
+
 ## 3. Load data and run the demo (as HBOPAMS, from the `database` folder)
 
 ```sql

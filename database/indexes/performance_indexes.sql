@@ -15,6 +15,10 @@ CREATE UNIQUE INDEX uq_active_admission_patient
 CREATE INDEX ix_hospitals_sss ON hospitals(sss_code);
 CREATE INDEX ix_stats_area_period ON bed_monthly_stats(area_code, stat_year, stat_month);
 CREATE INDEX ix_stats_load ON bed_monthly_stats(load_run_id);
+CREATE INDEX ix_load_source_hash ON data_load_runs(source_name, source_hash);
+CREATE INDEX ix_stats_hist_period ON bed_monthly_stats_history(hospital_code, area_code, stat_year, stat_month, revised_at);
+CREATE INDEX ix_stats_hist_prev_load ON bed_monthly_stats_history(previous_load_run_id);
+CREATE INDEX ix_stats_hist_revised_load ON bed_monthly_stats_history(revised_by_load_run_id);
 CREATE INDEX ix_stg_rem20_load ON stg_rem20(load_run_id, source_row_number);
 CREATE INDEX ix_stg_kaggle_patients_load ON stg_kaggle_patients(load_run_id, source_row_number);
 CREATE INDEX ix_stg_kaggle_services_load ON stg_kaggle_services_weekly(load_run_id, source_row_number);

@@ -17,3 +17,4 @@ __pycache__/
 # Node (app/api, app/web)
 node_modules/
 dist/
+*.tsbuildinfo
