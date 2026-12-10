@@ -1,5 +1,6 @@
 -- Blocks unsafe bed assignments, whichever program inserts or updates the admission:
 --   rules 1-3: the bed must exist and be AVAILABLE (not OCCUPIED, CLEANING or MAINTENANCE);
+--   the bed must belong to the department of the admission (a room of that department);
 --   rule 5   : the patient's age must fit the ward's age range. The range comes from the
 --              REM-20 ward type the department is linked to (functional_areas.min_age/max_age).
 --              Departments not linked to a ward type have no age restriction.
@@ -9,6 +10,8 @@ BEFORE INSERT OR UPDATE OF bed_id, admission_status ON admissions
 FOR EACH ROW
 DECLARE
     v_status    beds.bed_status%TYPE;
+    v_bed_dept  departments.department_id%TYPE;
+    v_bed_code  beds.bed_code%TYPE;
     v_birth     patients.date_of_birth%TYPE;
     v_min_age   functional_areas.min_age%TYPE;
     v_max_age   functional_areas.max_age%TYPE;
@@ -19,9 +22,16 @@ BEGIN
         IF :NEW.bed_id IS NULL THEN
             RAISE_APPLICATION_ERROR(-20001, 'An ADMITTED patient must have a bed.');
         END IF;
-        SELECT bed_status INTO v_status FROM beds WHERE bed_id = :NEW.bed_id;
+        SELECT b.bed_status, b.bed_code, r.department_id
+          INTO v_status, v_bed_code, v_bed_dept
+          FROM beds b JOIN rooms r ON r.room_id = b.room_id
+         WHERE b.bed_id = :NEW.bed_id;
         IF v_status <> 'AVAILABLE' THEN
             RAISE_APPLICATION_ERROR(-20002, 'The selected bed is not available.');
+        END IF;
+        IF v_bed_dept <> :NEW.department_id THEN
+            RAISE_APPLICATION_ERROR(-20007, 'Bed ' || v_bed_code
+                || ' belongs to another department: choose a bed of this department.');
         END IF;
 
         -- Rule 5: age compatibility with the ward.

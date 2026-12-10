@@ -174,6 +174,26 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
 
         INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
         VALUES (p_user_id, 'ADMISSIONS', p_admission_id, 'ADMIT', 'Assigned bed ' || v_bed_id);
+
+        -- The patient now has a bed, so any request still waiting for this patient is no longer
+        -- needed: it is CANCELLED (otherwise the nurse would see it and approving it would fail).
+        FOR r IN (SELECT request_id
+                    FROM admission_requests
+                   WHERE patient_id = p_patient_id
+                     AND request_status = 'PENDING'
+                     FOR UPDATE)
+        LOOP
+            UPDATE admission_requests
+               SET request_status = 'CANCELLED',
+                   reviewed_by_user_id = p_user_id,
+                   reviewed_at = SYSTIMESTAMP,
+                   review_note = 'Patient admitted directly (admission ' || p_admission_id || ')'
+             WHERE request_id = r.request_id;
+
+            INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
+            VALUES (p_user_id, 'ADMISSION_REQUESTS', r.request_id, 'CANCEL',
+                    'Cancelled: patient admitted directly (admission ' || p_admission_id || ')');
+        END LOOP;
     EXCEPTION
         WHEN OTHERS THEN
             ROLLBACK TO before_admit;   -- no half-finished admission, bed change or audit row
@@ -376,15 +396,20 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
         pkg_security.assert_role(p_user_id, 'NURSE');
         lock_pending_request(p_request_id, v_patient_id, v_department_id);
 
+        -- Marked APPROVED first, so admit_patient does not cancel this request
+        -- (it cancels the patient's requests that are still PENDING).
+        UPDATE admission_requests
+           SET request_status = 'APPROVED',
+               reviewed_by_user_id = p_user_id,
+               reviewed_at = SYSTIMESTAMP
+         WHERE request_id = p_request_id;
+
         -- Reuse the existing admission workflow: bed choice, rules 1-5, history, alerts, audit.
         admit_patient(p_user_id, v_patient_id, v_department_id, pkg_security.current_staff_id,
                       p_expected_discharge_date, p_admission_id);
 
         UPDATE admission_requests
-           SET request_status = 'APPROVED',
-               reviewed_by_user_id = p_user_id,
-               reviewed_at = SYSTIMESTAMP,
-               review_note = 'Admitted as admission ' || p_admission_id
+           SET review_note = 'Admitted as admission ' || p_admission_id
          WHERE request_id = p_request_id;
 
         INSERT INTO audit_log (app_user_id, entity_name, entity_id, action_name, details)
@@ -630,5 +655,5 @@ CREATE OR REPLACE PACKAGE BODY pkg_bed_management AS
 END pkg_bed_management;
 /
 
-SHOW ERRORS PACKAGE
-SHOW ERRORS PACKAGE BODY
+SHOW ERRORS PACKAGE pkg_bed_management
+SHOW ERRORS PACKAGE BODY pkg_bed_management

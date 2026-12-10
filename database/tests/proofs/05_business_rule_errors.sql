@@ -96,6 +96,20 @@ EXCEPTION
 END;
 /
 
+PROMPT
+PROMPT ===== 8. A patient waiting for a bed is admitted directly: the waiting request closes itself =====
+DECLARE
+    v_patient NUMBER; v_request NUMBER; v_admission NUMBER;
+    v_status  VARCHAR2(20); v_note VARCHAR2(500);
+BEGIN
+    pkg_bed_management.register_patient(&recep_id, 'PROOF-RULE-8', 'Rose', 'Eight', DATE '1993-06-01', 'FEMALE', NULL, v_patient);
+    pkg_bed_management.create_admission_request(&recep_id, v_patient, &surgical, 'URGENT', v_request);
+    pkg_bed_management.admit_patient(&nurse_id, v_patient, &medical, &nurse_staff, NULL, v_admission);
+    SELECT request_status, review_note INTO v_status, v_note FROM admission_requests WHERE request_id = v_request;
+    DBMS_OUTPUT.PUT_LINE('Request ' || v_request || ' is now ' || v_status || ': ' || v_note);
+END;
+/
+
 ROLLBACK;
 PROMPT
 PROMPT ROLLBACK done: all test changes were undone.

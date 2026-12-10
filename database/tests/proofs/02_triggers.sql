@@ -47,7 +47,20 @@ EXCEPTION
     WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('BLOCKED by the trigger: ' || SQLERRM);
 END;
 /
-PROMPT b) Admit an adult into the Paediatrics ward (ages 0-14):
+PROMPT b) Insert an admission directly with a bed that belongs to ANOTHER department (an ICU bed for General Medicine):
+DECLARE
+    v_bed NUMBER;
+BEGIN
+    SELECT MIN(b.bed_id) INTO v_bed FROM beds b JOIN rooms r ON r.room_id = b.room_id JOIN departments d ON d.department_id = r.department_id
+     WHERE d.department_name = 'ICU' AND b.bed_status = 'AVAILABLE';
+    INSERT INTO admissions (patient_id, department_id, bed_id, admitted_by_staff_id, admission_status)
+    VALUES (:p_adult2, &medical, v_bed, &nurse_staff, 'ADMITTED');
+    DBMS_OUTPUT.PUT_LINE('NOT BLOCKED - this should not happen');
+EXCEPTION
+    WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('BLOCKED by the trigger: ' || SQLERRM);
+END;
+/
+PROMPT c) Admit an adult into the Paediatrics ward (ages 0-14):
 DECLARE
     v_admission NUMBER;
 BEGIN
