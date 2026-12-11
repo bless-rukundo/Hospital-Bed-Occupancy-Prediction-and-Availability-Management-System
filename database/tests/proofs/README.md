@@ -16,7 +16,7 @@ or one script at a time, for example `@02_triggers.sql`.
 
 | Script | What it proves | What you see |
 |---|---|---|
-| `01_tables_and_keys.sql` | The tables exist, each has a primary key, and they hold data | 30 tables with PK and row count; no table without a PK; 30 PK, 45 FK, 11 unique, 214 check (after the room reminder upgrade) |
+| `01_tables_and_keys.sql` | The tables exist, each has a primary key, and they hold data | 32 tables with PK and row count; no table without a PK; 32 PK, 48 FK, 12 unique, 246 check |
 | `02_triggers.sql` | The first 5 triggers fire by themselves | a bed history row; three admissions blocked (occupied bed, bed of another department, adult in the children's ward); a HIGH_OCCUPANCY alert; occupancy % and quality flag recalculated; a FORECAST_CAPACITY alert |
 | `03_roles_and_inactive_user.sql` | Roles are checked and an inactive user cannot act | ORA-20021 wrong role, ORA-20022 unknown user, ORA-20020 inactive nurse, allowed again after reactivation, ORA-20044 admin cannot deactivate himself |
 | `04_audit_log.sql` | Important actions are logged with user and time | register, admit, doctor note, discharge, clean: 5 audit rows with timestamp and username |
