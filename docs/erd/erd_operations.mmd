@@ -15,12 +15,14 @@ erDiagram
     STAFF |o--o{ BED_STATUS_HISTORY : "changed_by_staff_id"
     DEPARTMENTS ||--o{ CAPACITY_ALERTS : "department_id"
     APP_USERS |o--o{ CAPACITY_ALERTS : "resolved_by_id"
+    ROOMS |o--o{ CAPACITY_ALERTS : "room_id"
     HOSPITALS |o--o{ DEPARTMENTS : "hospital_code"
     FUNCTIONAL_AREAS |o--o{ DEPARTMENTS : "area_code"
     DEPARTMENTS ||--o{ ROOMS : "department_id"
     DEPARTMENTS |o--o{ STAFF : "department_id"
     APP_USERS ||--o{ USER_ROLES : "user_id"
     APP_USERS |o--o{ USER_ROLES : "assigned_by_id"
+    APP_USERS ||--o{ USER_SESSIONS : "user_id"
     DEPARTMENTS {
         NUMBER department_id PK
         VARCHAR2(100) department_name UK
@@ -33,6 +35,7 @@ erDiagram
         NUMBER department_id FK, UK
         VARCHAR2(20) room_number UK
         VARCHAR2(30) room_type
+        NUMBER low_beds_threshold
     }
     BEDS {
         NUMBER bed_id PK
@@ -100,6 +103,11 @@ erDiagram
         VARCHAR2(60) username UK
         CHAR(1) active_flag
         TIMESTAMP(6) created_at
+        VARCHAR2(64) password_hash
+        VARCHAR2(32) password_salt
+        NUMBER failed_login_count
+        CHAR(1) locked_flag
+        TIMESTAMP(6) last_login_at
     }
     USER_ROLES {
         NUMBER user_role_id PK
@@ -107,6 +115,14 @@ erDiagram
         VARCHAR2(30) role_name UK
         TIMESTAMP(6) assigned_at
         NUMBER assigned_by_id FK
+    }
+    USER_SESSIONS {
+        NUMBER session_id PK
+        NUMBER user_id FK
+        VARCHAR2(64) token_hash UK
+        TIMESTAMP(6) created_at
+        TIMESTAMP(6) expires_at
+        TIMESTAMP(6) ended_at
     }
     AUDIT_LOG {
         NUMBER audit_id PK
@@ -128,4 +144,5 @@ erDiagram
         TIMESTAMP(6) resolved_at
         NUMBER resolved_by_id FK
         VARCHAR2(500) alert_message
+        NUMBER room_id FK
     }

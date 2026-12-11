@@ -15,10 +15,13 @@ erDiagram
     DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS : "load_run_id"
     HOSPITALS ||--o{ BED_MONTHLY_STATS : "hospital_code"
     FUNCTIONAL_AREAS ||--o{ BED_MONTHLY_STATS : "area_code"
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS_HISTORY : "previous_load_run_id"
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS_HISTORY : "revised_by_load_run_id"
     BEDS ||--o{ BED_STATUS_HISTORY : "bed_id"
     STAFF |o--o{ BED_STATUS_HISTORY : "changed_by_staff_id"
     DEPARTMENTS ||--o{ CAPACITY_ALERTS : "department_id"
     APP_USERS |o--o{ CAPACITY_ALERTS : "resolved_by_id"
+    ROOMS |o--o{ CAPACITY_ALERTS : "room_id"
     HOSPITALS |o--o{ DEPARTMENTS : "hospital_code"
     FUNCTIONAL_AREAS |o--o{ DEPARTMENTS : "area_code"
     HEALTH_SERVICES ||--o{ HOSPITALS : "sss_code"
@@ -44,6 +47,7 @@ erDiagram
     DATA_LOAD_RUNS ||--o{ STG_REM20 : "load_run_id"
     APP_USERS ||--o{ USER_ROLES : "user_id"
     APP_USERS |o--o{ USER_ROLES : "assigned_by_id"
+    APP_USERS ||--o{ USER_SESSIONS : "user_id"
     DEPARTMENTS
     ROOMS
     BEDS
@@ -54,6 +58,7 @@ erDiagram
     STAFF
     APP_USERS
     USER_ROLES
+    USER_SESSIONS
     AUDIT_LOG
     CAPACITY_ALERTS
     DATA_LOAD_RUNS
@@ -64,6 +69,7 @@ erDiagram
     HOSPITAL_NAME_ALIASES
     FUNCTIONAL_AREAS
     BED_MONTHLY_STATS
+    BED_MONTHLY_STATS_HISTORY
     OCCUPANCY_FORECASTS
     STG_KAGGLE_PATIENTS
     STG_KAGGLE_SERVICES_WEEKLY

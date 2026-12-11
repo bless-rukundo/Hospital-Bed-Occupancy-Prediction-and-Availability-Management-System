@@ -2,6 +2,8 @@ erDiagram
     DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS : "load_run_id"
     HOSPITALS ||--o{ BED_MONTHLY_STATS : "hospital_code"
     FUNCTIONAL_AREAS ||--o{ BED_MONTHLY_STATS : "area_code"
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS_HISTORY : "previous_load_run_id"
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS_HISTORY : "revised_by_load_run_id"
     HEALTH_SERVICES ||--o{ HOSPITALS : "sss_code"
     HOSPITALS ||--o{ HOSPITAL_NAME_ALIASES : "hospital_code"
     HOSPITALS ||--o{ OCCUPANCY_FORECASTS : "hospital_code"
@@ -19,6 +21,12 @@ erDiagram
         NUMBER loaded_row_count
         NUMBER rejected_row_count
         VARCHAR2(20) load_status
+        VARCHAR2(128) source_hash
+        TIMESTAMP(6) source_modified_at
+        NUMBER inserted_row_count
+        NUMBER updated_row_count
+        NUMBER unchanged_row_count
+        VARCHAR2(4000) error_message
     }
     REJECTED_DATA_ROWS {
         NUMBER rejected_row_id PK
@@ -97,6 +105,27 @@ erDiagram
         NUMBER source_occupancy_pct
         NUMBER occupancy_pct
         VARCHAR2(20) quality_flag
+    }
+    BED_MONTHLY_STATS_HISTORY {
+        NUMBER history_id PK
+        NUMBER stat_id
+        VARCHAR2(10) hospital_code
+        VARCHAR2(5) area_code
+        NUMBER stat_year
+        NUMBER stat_month
+        NUMBER occupied_bed_days
+        NUMBER available_bed_days
+        NUMBER stay_days
+        NUMBER discharges
+        NUMBER deaths
+        NUMBER transfers
+        NUMBER avg_available_beds
+        NUMBER source_occupancy_pct
+        NUMBER occupancy_pct
+        VARCHAR2(20) quality_flag
+        NUMBER previous_load_run_id FK
+        NUMBER revised_by_load_run_id FK
+        TIMESTAMP(6) revised_at
     }
     OCCUPANCY_FORECASTS {
         NUMBER forecast_id PK

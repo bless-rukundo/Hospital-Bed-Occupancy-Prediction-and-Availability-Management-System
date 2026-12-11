@@ -19,12 +19,13 @@ GROUPS = OrderedDict([
     ("operations", {
         "title": "1. Live bed management (operations and security)",
         "tables": ["DEPARTMENTS", "ROOMS", "BEDS", "BED_STATUS_HISTORY", "PATIENTS", "ADMISSION_REQUESTS",
-                   "ADMISSIONS", "STAFF", "APP_USERS", "USER_ROLES", "AUDIT_LOG", "CAPACITY_ALERTS"],
+                   "ADMISSIONS", "STAFF", "APP_USERS", "USER_ROLES", "USER_SESSIONS", "AUDIT_LOG", "CAPACITY_ALERTS"],
     }),
     ("rem20", {
         "title": "2. REM-20 history (Chile) and occupancy forecasts",
         "tables": ["DATA_LOAD_RUNS", "REJECTED_DATA_ROWS", "STG_REM20", "HEALTH_SERVICES", "HOSPITALS",
-                   "HOSPITAL_NAME_ALIASES", "FUNCTIONAL_AREAS", "BED_MONTHLY_STATS", "OCCUPANCY_FORECASTS"],
+                   "HOSPITAL_NAME_ALIASES", "FUNCTIONAL_AREAS", "BED_MONTHLY_STATS", "BED_MONTHLY_STATS_HISTORY",
+                   "OCCUPANCY_FORECASTS"],
     }),
     ("kaggle", {
         "title": "3. Kaggle history (hospital bed management dataset)",
@@ -45,6 +46,7 @@ PURPOSE = {
     "ADMISSIONS": "A patient assigned to a bed (PENDING, ADMITTED, DISCHARGED, CANCELLED).",
     "STAFF": "Hospital employees: RECEPTIONIST, NURSE, DOCTOR, ADMINISTRATOR.",
     "APP_USERS": "Login accounts; one per staff member at most.",
+    "USER_SESSIONS": "One row per website login: only the hash of the session token, when it expires and when it ended.",
     "USER_ROLES": "The roles each user holds; checked by pkg_security before every action.",
     "AUDIT_LOG": "Who did what and when (history log with timestamps).",
     "CAPACITY_ALERTS": "High-occupancy, no-bed and forecast alerts per department (OPEN or RESOLVED).",
@@ -56,6 +58,7 @@ PURPOSE = {
     "HOSPITAL_NAME_ALIASES": "Every spelling used for a hospital name over the years.",
     "FUNCTIONAL_AREAS": "Ward types (adult, paediatric, ICU, ...) with English name, care level and age range.",
     "BED_MONTHLY_STATS": "Clean monthly bed figures per hospital and ward type; occupancy % set by a trigger.",
+    "BED_MONTHLY_STATS_HISTORY": "The previous values of a REM-20 month when a later sync changed them, with both load runs.",
     "OCCUPANCY_FORECASTS": "Predicted occupancy per hospital, ward type and month, with two methods.",
     "STG_KAGGLE_PATIENTS": "Raw copy of patients.csv, all text, with the source line number.",
     "STG_KAGGLE_SERVICES_WEEKLY": "Raw copy of services_weekly.csv.",

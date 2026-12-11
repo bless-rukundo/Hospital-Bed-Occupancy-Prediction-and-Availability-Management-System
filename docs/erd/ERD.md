@@ -1,6 +1,6 @@
 # HBOPAMS entity relationship diagram
 
-30 tables and 44 foreign keys, generated from the live HBOPAMS schema (`hbopams_erd.csv`). External tables (they only read CSV files) and `BK_*` backup tables are not shown.
+32 tables and 48 foreign keys, generated from the live HBOPAMS schema (`hbopams_erd.csv`). External tables (they only read CSV files) and `BK_*` backup tables are not shown.
 
 ## Main diagram (Chen notation, one image)
 
@@ -49,12 +49,14 @@ erDiagram
     STAFF |o--o{ BED_STATUS_HISTORY : "changed_by_staff_id"
     DEPARTMENTS ||--o{ CAPACITY_ALERTS : "department_id"
     APP_USERS |o--o{ CAPACITY_ALERTS : "resolved_by_id"
+    ROOMS |o--o{ CAPACITY_ALERTS : "room_id"
     HOSPITALS |o--o{ DEPARTMENTS : "hospital_code"
     FUNCTIONAL_AREAS |o--o{ DEPARTMENTS : "area_code"
     DEPARTMENTS ||--o{ ROOMS : "department_id"
     DEPARTMENTS |o--o{ STAFF : "department_id"
     APP_USERS ||--o{ USER_ROLES : "user_id"
     APP_USERS |o--o{ USER_ROLES : "assigned_by_id"
+    APP_USERS ||--o{ USER_SESSIONS : "user_id"
     DEPARTMENTS {
         NUMBER department_id PK
         VARCHAR2(100) department_name UK
@@ -67,6 +69,7 @@ erDiagram
         NUMBER department_id FK, UK
         VARCHAR2(20) room_number UK
         VARCHAR2(30) room_type
+        NUMBER low_beds_threshold
     }
     BEDS {
         NUMBER bed_id PK
@@ -134,6 +137,11 @@ erDiagram
         VARCHAR2(60) username UK
         CHAR(1) active_flag
         TIMESTAMP(6) created_at
+        VARCHAR2(64) password_hash
+        VARCHAR2(32) password_salt
+        NUMBER failed_login_count
+        CHAR(1) locked_flag
+        TIMESTAMP(6) last_login_at
     }
     USER_ROLES {
         NUMBER user_role_id PK
@@ -141,6 +149,14 @@ erDiagram
         VARCHAR2(30) role_name UK
         TIMESTAMP(6) assigned_at
         NUMBER assigned_by_id FK
+    }
+    USER_SESSIONS {
+        NUMBER session_id PK
+        NUMBER user_id FK
+        VARCHAR2(64) token_hash UK
+        TIMESTAMP(6) created_at
+        TIMESTAMP(6) expires_at
+        TIMESTAMP(6) ended_at
     }
     AUDIT_LOG {
         NUMBER audit_id PK
@@ -162,6 +178,7 @@ erDiagram
         TIMESTAMP(6) resolved_at
         NUMBER resolved_by_id FK
         VARCHAR2(500) alert_message
+        NUMBER room_id FK
     }
 ```
 
@@ -177,6 +194,7 @@ erDiagram
 | `staff` | Hospital employees: RECEPTIONIST, NURSE, DOCTOR, ADMINISTRATOR. |
 | `app_users` | Login accounts; one per staff member at most. |
 | `user_roles` | The roles each user holds; checked by pkg_security before every action. |
+| `user_sessions` | One row per website login: only the hash of the session token, when it expires and when it ended. |
 | `audit_log` | Who did what and when (history log with timestamps). |
 | `capacity_alerts` | High-occupancy, no-bed and forecast alerts per department (OPEN or RESOLVED). |
 
@@ -187,6 +205,8 @@ erDiagram
     DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS : "load_run_id"
     HOSPITALS ||--o{ BED_MONTHLY_STATS : "hospital_code"
     FUNCTIONAL_AREAS ||--o{ BED_MONTHLY_STATS : "area_code"
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS_HISTORY : "previous_load_run_id"
+    DATA_LOAD_RUNS ||--o{ BED_MONTHLY_STATS_HISTORY : "revised_by_load_run_id"
     HEALTH_SERVICES ||--o{ HOSPITALS : "sss_code"
     HOSPITALS ||--o{ HOSPITAL_NAME_ALIASES : "hospital_code"
     HOSPITALS ||--o{ OCCUPANCY_FORECASTS : "hospital_code"
@@ -204,6 +224,12 @@ erDiagram
         NUMBER loaded_row_count
         NUMBER rejected_row_count
         VARCHAR2(20) load_status
+        VARCHAR2(128) source_hash
+        TIMESTAMP(6) source_modified_at
+        NUMBER inserted_row_count
+        NUMBER updated_row_count
+        NUMBER unchanged_row_count
+        VARCHAR2(4000) error_message
     }
     REJECTED_DATA_ROWS {
         NUMBER rejected_row_id PK
@@ -283,6 +309,27 @@ erDiagram
         NUMBER occupancy_pct
         VARCHAR2(20) quality_flag
     }
+    BED_MONTHLY_STATS_HISTORY {
+        NUMBER history_id PK
+        NUMBER stat_id
+        VARCHAR2(10) hospital_code
+        VARCHAR2(5) area_code
+        NUMBER stat_year
+        NUMBER stat_month
+        NUMBER occupied_bed_days
+        NUMBER available_bed_days
+        NUMBER stay_days
+        NUMBER discharges
+        NUMBER deaths
+        NUMBER transfers
+        NUMBER avg_available_beds
+        NUMBER source_occupancy_pct
+        NUMBER occupancy_pct
+        VARCHAR2(20) quality_flag
+        NUMBER previous_load_run_id FK
+        NUMBER revised_by_load_run_id FK
+        TIMESTAMP(6) revised_at
+    }
     OCCUPANCY_FORECASTS {
         NUMBER forecast_id PK
         VARCHAR2(10) hospital_code FK, UK
@@ -308,6 +355,7 @@ erDiagram
 | `hospital_name_aliases` | Every spelling used for a hospital name over the years. |
 | `functional_areas` | Ward types (adult, paediatric, ICU, ...) with English name, care level and age range. |
 | `bed_monthly_stats` | Clean monthly bed figures per hospital and ward type; occupancy % set by a trigger. |
+| `bed_monthly_stats_history` | The previous values of a REM-20 month when a later sync changed them, with both load runs. |
 | `occupancy_forecasts` | Predicted occupancy per hospital, ward type and month, with two methods. |
 
 ## 3. Kaggle history (hospital bed management dataset)
