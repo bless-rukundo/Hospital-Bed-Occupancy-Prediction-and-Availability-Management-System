@@ -14,6 +14,10 @@ npm install
 npm run dev          # open http://localhost:5173
 ```
 
+On Windows, keep the project in a folder whose path has no `&` (for example not `PL&SQL`):
+`npm run` starts programs through `cmd.exe`, which cuts the path at `&`, and `npm run dev` then fails
+with "is not recognized as an internal or external command".
+
 Log in with a username and password (the demo accounts are listed on the start page and in
 `database/INSTALLATION.md`). Each user has one role and sees only that role's pages and buttons;
 Oracle checks the role again for every action. Five wrong passwords lock an account.

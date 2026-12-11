@@ -17,6 +17,10 @@ copy .env.example .env      # then put your HBOPAMS password in .env
 npm run dev                 # http://localhost:4000/api/health
 ```
 
+On Windows, keep the project in a folder whose path has no `&` (for example not `PL&SQL`):
+`npm run` starts programs through `cmd.exe`, which cuts the path at `&`, and `npm run dev` then fails
+with "is not recognized as an internal or external command".
+
 Login: `POST /api/login` checks the username and password in Oracle (`pkg_security.login`) and
 returns a session token. Every other route except `/api/health`, `/api/departments`, `/api/rooms`
 and `/api/findings/*` (totals only, no names) needs `Authorization: Bearer <token>`. The acting
