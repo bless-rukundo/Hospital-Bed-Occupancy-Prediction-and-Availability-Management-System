@@ -86,9 +86,9 @@ A copy of this script with a **Copy** button on every command: `docs/VIDEO_SCRIP
 
 ## 3. Database design (ERD on GitHub) · 0:35 – 1:00
 
-- **BROWSER:** **Alt+Tab** to the browser, click **tab 2** (ERD.md). Show the first diagram, then scroll down to **"1. Live bed management"** and point at DEPARTMENTS, ROOMS, BEDS, PATIENTS, ADMISSIONS while you speak.
+- **BROWSER:** **Alt+Tab** to the browser, click **tab 2** (ERD page). Click the big diagram at the top so it opens full size. While you speak, move the mouse over the four coloured areas **from left to right**: blue 1, green 2, orange 3, purple 4.
 
-**SAY:** "32 tables in three groups. First, the live hospital: a department has rooms, a room contains beds, and a patient gets an admission to one bed. Every bed change is kept in the history, and every user action in the audit log. Second, the REM-20 data: each load is a load run, clean months go to bed monthly stats, bad rows to rejected rows, and the forecasts are stored. Third, the Kaggle data, loaded the same way."
+**SAY:** "My design has 32 tables in four areas. One, the live hospital: a department has rooms, a room contains beds, and a patient gets an admission to one bed. Two, the real REM-20 data: raw rows are cleaned by PL/SQL into monthly stats, bad rows are rejected, and the forecasts are built from them. Three, the Kaggle data, loaded the same way. Four, users, roles and the audit log of every action."
 
 ## 4. Prove the tables exist · 1:00 – 1:15
 
