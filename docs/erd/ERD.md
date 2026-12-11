@@ -2,7 +2,28 @@
 
 32 tables and 48 foreign keys, generated from the live HBOPAMS schema (`hbopams_erd.csv`). External tables (they only read CSV files) and `BK_*` backup tables are not shown.
 
-## Main diagram (Chen notation, one image)
+## Main diagram
+
+![HBOPAMS entity relationship diagram: four areas, 32 tables](erd_main.png)
+
+*Click the image to open it full size and zoom in.* Four coloured areas, read from left to right. Each box is a table: `PK` = primary key, `FK` = foreign key, then its most important columns. Lines use crow's foot notation (table below).
+
+| Line | Meaning |
+|---|---|
+| dark line with a name | a business relationship (foreign key), for example a room *contains* beds |
+| light dashed line | a "who did it" link (to a user or staff member) or a "which data load" link |
+| green dotted arrow | not a foreign key: raw staging rows are cleaned by PL/SQL into this table |
+
+### The diagram in 30 seconds
+
+1. **Live hospital (blue).** A department has rooms, a room contains beds. A patient asks for a bed (admission request) and gets an admission to one bed. Every bed change is kept in bed status history; full departments and rooms raise capacity alerts.
+2. **Real data and prediction (green).** Each CSV load is a data load run. Raw REM-20 rows (stg_rem20) are cleaned into bed monthly stats, bad rows go to rejected data rows with their reason, and the occupancy forecasts are built from the clean months.
+3. **Kaggle data (orange).** The second real dataset, loaded the same way: staging tables, cleaned into stays, service weeks, staff and schedules.
+4. **Users and security (purple).** Staff log in as app users with a role; every action is written to the audit log, every login to user sessions.
+
+Source: `erd_main.dot`, made by `python docs/erd/generate_main.py`; also `erd_main.svg`.
+
+## Chen notation (one image)
 
 ![HBOPAMS ER diagram in Chen notation](erd_chen.png)
 
