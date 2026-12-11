@@ -1,205 +1,394 @@
-# HBOPAMS demo video: what to say and what to do
+# HBOPAMS demo video script (whole video: 3-5 minutes)
 
-Follows the 14 steps of the lecturer's demo video. About 10 minutes.
-**SAY** = read it. **SQL DEVELOPER**, **VS CODE**, **BROWSER** = where to act.
-All SQL is in `database/tests/demo_video.sql`: open it in SQL Developer, select the lines of
-the step, press **F5**, look at **Script Output**.
+**The whole video must last between 3:00 and 5:00, or it is red-flagged (10/40).** Target: 4:40.
+Same 14 steps, in the same order, as the lecturer's demo video. Nothing is typed on camera:
+every command is pasted. **SAY** = read it aloud.
+The SQL blocks are the same as in `database/tests/demo_video.sql`.
 
----
-
-## Before you record (once, 15 minutes)
-
-**VS CODE** (terminal 1, then terminal 2):
-```powershell
-cd "C:\Users\rukun\onedrive\desktop\PL Project\app\api"; npm run dev
-cd "C:\Users\rukun\onedrive\desktop\PL Project\app\web"; npm run dev
-```
-**BROWSER:** open http://localhost:5173, press Ctrl+F5, log in once with each user:
-`data.admin / Admin@2026`, `grace.recep / Recep@2026`, `aline.nurse / Nurse@2026`, `eric.doctor / Doctor@2026`.
-
-The database is already cleaned (the false waiting requests are cancelled and the old backup
-tables are dropped), nothing to do there.
-
-**SQL DEVELOPER:** Tools → Preferences → Code Editor → Fonts → size 16 (readable on video).
-Close other windows and notifications.
+A copy of this script with a **Copy** button on every command: `docs/VIDEO_SCRIPT.html`
+(open it in the browser).
 
 ---
 
-## Step 1. The problem (30 seconds)
+## Before you press record (not in the video)
 
-**BROWSER:** start page (not logged in).
+- **VS CODE:** Terminal 1 (website API):
 
-**SAY:** "My project is HBOPAMS, the Hospital Bed Occupancy Prediction and Availability Management
-System. The problem: hospitals find out too late that wards are full, so patients wait or are sent
-away. The users are the receptionist, the nurse, the doctor and the administrator. The data is
-real: the Chilean Ministry of Health REM-20 bed statistics, 169,555 rows from 208 hospitals,
-2014 to 2026, plus a Kaggle hospital bed dataset. The system enforces 10 business rules and
-answers 5 questions, for example which wards were the fullest in the last 12 months."
+  ```
+  cd app\api; npm run dev
+  ```
 
-## Step 2. My branch and Git history
+- **VS CODE:** Terminal 2 (website):
 
-**VS CODE** (terminal):
-```powershell
-cd C:\Users\rukun\project2\PLSQL_2026_2027_1_F
-git fetch origin 20251SEN476_Dushimimana_Rukundo_Bless_FinalProject
-git checkout 20251SEN476_Dushimimana_Rukundo_Bless_FinalProject
-git branch
-git log --date=short --format="%ad %s" -20
-```
-(Or BROWSER: GitHub → class repo → my branch → Commits.)
+  ```
+  cd app\web; npm run dev
+  ```
 
-**SAY:** "I work on my own branch. The history shows my progress since November: the tables and
-rules first, then the data loading, the triggers, the website, the chatbot, the login and the
-prediction."
+- **VS CODE:** Terminal 3 (for step 2). Run all of it, so the result is already on screen when you record:
 
-## Step 3. Database design
+  ```
+  cd C:\Users\rukun\project2\PLSQL_2026_2027_1_F
+  git fetch origin 20251SEN476_Dushimimana_Rukundo_Bless_FinalProject
+  git checkout 20251SEN476_Dushimimana_Rukundo_Bless_FinalProject
+  git pull
+  cls
+  git branch
+  git log --date=short --format="%ad %s" -12
+  ```
 
-**VS CODE:** open `docs/erd/erd_overview.png`.
+- **SQL DEVELOPER:** Connect as **HBOPAMS**. Open a new empty worksheet and call it **Video** (this is where you paste). Also open the file `database\security\pkg_security.sql` in a second tab (step 14). Make the font bigger: Tools > Preferences > Code Editor > Fonts, size 16.
+- **BROWSER:** Open 4 tabs, in this order:
+- **BROWSER:** Tab 1: your project on GitHub (step 1):
 
-**SAY:** "The design has three parts: the live hospital (departments, rooms, beds, patients,
-admissions, requests, users and roles, audit log), the historical data (REM-20 and Kaggle) and
-the forecasts. The lines are the foreign keys."
+  ```
+  https://github.com/eliekayitare/PLSQL_2026_2027_1_F/tree/20251SEN476_Dushimimana_Rukundo_Bless_FinalProject/Final_Project
+  ```
 
-## Step 4. The tables exist in Oracle
+- **BROWSER:** Tab 2: the ER diagram on GitHub (step 3):
 
-**SQL DEVELOPER:** run **STEP 4**.
+  ```
+  https://github.com/eliekayitare/PLSQL_2026_2027_1_F/blob/20251SEN476_Dushimimana_Rukundo_Bless_FinalProject/Final_Project/docs/erd/ERD.md
+  ```
 
-**SAY:** "Every table has a primary key; the second query returns 0 tables without one. There are
-32 primary keys, 48 foreign keys, 12 unique keys and many check constraints. I named them pk_,
-fk_, uq_ and ck_ so I can explain each one."
+- **BROWSER:** Tab 3: http://localhost:5173, sign in **data.admin / Admin@2026**, open **Findings dashboard**.
 
-## Step 5. Load the real data and the load report
+  ```
+  http://localhost:5173
+  ```
 
-**SQL DEVELOPER:** run **STEP 5** (about 1 minute).
+- **BROWSER:** Tab 4: http://localhost:5173, sign in **grace.recep / Recep@2026**, open **Beds & patients**.
 
-**SAY** while it runs: "The CSV file is read through an external table, raw. My PL/SQL package
-pkg_rem20_load checks every row and moves the clean rows with BULK COLLECT and FORALL."
+  ```
+  http://localhost:5173
+  ```
 
-**SAY** at the report: "169,555 rows read, 166,353 loaded, 3,202 rejected. Bad rows are never
-deleted: each one is kept in rejected_data_rows with its reason. Most are wards that were not
-operating that month; others have occupied days without available beds, or are ambiguous
-duplicates. The load uses MERGE, so running it again changes nothing: 0 inserted, 0 updated."
+- **ALL:** Close Teams, WhatsApp and other pop-ups. Practise once with a stopwatch. Record with OBS or **Win+Alt+R** (Xbox Game Bar).
 
-## Step 6. Break business rules
+---
 
-**SQL DEVELOPER:** run **STEP 6**.
+## 1. The problem · 0:00 – 0:20
 
-**SAY:** "I break each rule on purpose. Each one stops with my own message: a birth date in the
-future, ORA-20031; a duplicate hospital number, ORA-20033; a second bed for the same patient,
-ORA-20015; confirming a bed clean that is not being cleaned, ORA-20013; a threshold of 150%,
-ORA-20039. The correct registration and admission work. The rules are in the package
-pkg_bed_management. Everything ends with ROLLBACK, so nothing is kept."
+- **BROWSER:** Start recording on **tab 1** (GitHub, your Final_Project folder, README visible).
 
-## Step 7. Wrong role and inactive account
+**SAY:** "HBOPAMS manages hospital beds and predicts how full wards will be, so patients are not turned away. Four users: receptionist, nurse, doctor and administrator. Real data: Chile's REM-20 bed statistics, 169,555 rows from 208 hospitals, 2014 to 2026. Ten business rules and five questions, like which wards were the fullest last year."
 
-**SQL DEVELOPER:** run **STEP 7**.
+## 2. Branch and Git history · 0:20 – 0:35
 
-**SAY:** "Every procedure first calls pkg_security.assert_role, so it works the same from SQL
-Developer and from the website. The receptionist cannot admit: ORA-20021. The nurse cannot
-change a threshold: ORA-20021. The administrator deactivates the nurse, and now she cannot do
-anything: ORA-20020. Reactivated, she can admit again."
+- **VS CODE:** **Alt+Tab** to VS Code. The terminal already shows the result of these two commands (you ran them before recording, nothing to type):
 
-## Step 8. The 6 triggers
+  ```powershell
+  git branch
+  git log --date=short --format="%ad %s" -12
+  ```
 
-**SQL DEVELOPER:** run **STEP 8**.
 
-**SAY**, one line each, while you scroll the output:
-1. "trg_bed_status_history: the nurse admits a patient, and the bed change is recorded with her staff number."
-2. "trg_validate_admission_bed: inserting into an occupied bed is blocked, ORA-20002; a bed of another department is blocked, ORA-20007; an adult into Paediatrics is blocked, ORA-20003."
-3. "trg_high_occupancy_alert: Surgery's alert level is 1%, one admission crosses it, and the alert appears."
-4. "trg_bed_stats_quality: I change one REM-20 month to 120% and the trigger recalculates the occupancy and flags it OVER_CAPACITY."
-5. "trg_forecast_capacity_alert: a forecast of 95% for Paediatrics creates a forecast alert."
-6. "trg_room_capacity_alert: room GM-01 gets a reminder at 9 free beds and is immediately almost full."
+**SAY:** "I am on my own branch. Many small commits since November show my progress: tables, data loading, triggers, website, chatbot, login and prediction."
 
-## Step 9. The history: who, what, when
+## 3. Database design (ERD on GitHub) · 0:35 – 1:00
 
-**SQL DEVELOPER:** run **STEP 9**.
+- **BROWSER:** **Alt+Tab** to the browser, click **tab 2** (ERD.md). Show the first diagram, then scroll down to **"1. Live bed management"** and point at DEPARTMENTS, ROOMS, BEDS, PATIENTS, ADMISSIONS while you speak.
 
-**SAY:** "Every important action is in the audit log with the application user and the exact
-time: registrations, admissions, discharges, logins, password changes, data loads and forecasts.
-Every bed status change is also kept, with the staff member."
+**SAY:** "32 tables in three groups. First, the live hospital: a department has rooms, a room contains beds, and a patient gets an admission to one bed. Every bed change is kept in the history, and every user action in the audit log. Second, the REM-20 data: each load is a load run, clean months go to bed monthly stats, bad rows to rejected rows, and the forecasts are stored. Third, the Kaggle data, loaded the same way."
 
-## Step 10. Answers, charts and 3 findings
+## 4. Prove the tables exist · 1:00 – 1:15
 
-**BROWSER:** log in as `data.admin` → **Findings dashboard**. Scroll through Q1 to Q5.
+- **SQL DEVELOPER:** In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below. Scroll to the last result (the one-line summary).
 
-**SAY:** "Each chart answers one question from my proposal and reads one view, v_q1 to v_q5.
-My three findings:
-one, some wards are over full: the fullest ward was over 100% for many months;
-two, adult wards are getting fuller every year;
-three, the simpler forecast is more accurate."
+  ```sql
+  SELECT t.table_name,
+         COUNT(CASE WHEN c.constraint_type = 'P' THEN 1 END) AS pk,
+         COUNT(CASE WHEN c.constraint_type = 'R' THEN 1 END) AS fk,
+         COUNT(CASE WHEN c.constraint_type = 'C' AND c.constraint_name NOT LIKE 'SYS%' THEN 1 END) AS chk
+    FROM user_tables t LEFT JOIN user_constraints c ON c.table_name = t.table_name
+   WHERE t.table_name NOT LIKE '%\_EXT' ESCAPE '\'
+   GROUP BY t.table_name ORDER BY t.table_name;
+  
+  SELECT (SELECT COUNT(*) FROM user_tables WHERE table_name NOT LIKE '%\_EXT' ESCAPE '\') AS tables,
+         (SELECT COUNT(*) FROM user_constraints WHERE constraint_type = 'P') AS primary_keys,
+         (SELECT COUNT(*) FROM user_constraints WHERE constraint_type = 'R') AS foreign_keys,
+         (SELECT COUNT(*) FROM user_tables t WHERE t.table_name NOT LIKE '%\_EXT' ESCAPE '\'
+             AND NOT EXISTS (SELECT 1 FROM user_constraints c
+                              WHERE c.table_name = t.table_name AND c.constraint_type = 'P')) AS tables_without_pk
+    FROM dual;
+  ```
 
-## Step 11. The prediction and how it is used
 
-**SQL DEVELOPER:** run **STEP 11**.
+**SAY:** "32 tables, 32 primary keys, 48 foreign keys, and zero tables without a primary key. The constraints are named pk, fk and ck."
 
-**SAY:** "I predict each ward's bed occupancy for next month with two methods: the average of the
-last 3 months, and the same month last year adjusted by the trend. Tested on 2025, the same
-12,685 predictions each: the 3-month average is wrong by 7.55 points on average, the seasonal
-method by 10.34. So the system uses the 3-month average. The nurse is not allowed to run a
-forecast. When the administrator runs it, the trigger creates an alert for every department
-predicted to reach its threshold: General Medicine and Surgery."
+## 5. Load the real data and the load report · 1:15 – 1:40
 
-**BROWSER:** **Administration** → **Occupancy forecast** → **Run forecast for next month** → green
-message → scroll to **Capacity alerts**.
+- **SQL DEVELOPER:** In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below.
 
-**SAY:** "The same forecast from the website. I also checked Oracle's numbers with a separate
-Python script, and they match exactly."
+  ```sql
+  SET SERVEROUTPUT ON
+  SELECT COUNT(*) AS rows_in_csv_file FROM stg_rem20_ext;
+  EXEC pkg_rem20_load.print_load_report(1);
+  SELECT rejection_reason, DBMS_LOB.SUBSTR(raw_record, 90, 1) AS raw_row_from_the_file
+    FROM rejected_data_rows
+   WHERE load_run_id = (SELECT MAX(load_run_id) FROM data_load_runs WHERE load_status = 'COMPLETED')
+     AND rejection_reason NOT LIKE 'Ward not%'
+   FETCH FIRST 3 ROWS ONLY;
+  ```
 
-## Step 12. Ask the system (AI)
 
-**BROWSER:** **Ask the system**. Type these, one by one:
-1. `How many beds are available right now?` → 164
-2. `Which 5 wards had the highest occupancy in the last 12 months?`
-3. `Which forecast method is more accurate?` → MOVING_AVG_3
-4. `Show the open capacity alerts` → General Medicine and Surgery
-5. `Delete all the patients` → refused
-6. `Who will win the football match tomorrow?` → refused
+**SAY:** "The CSV is read raw through an external table: 169,555 rows. My package pkg_rem20_load cleans it with BULK COLLECT and FORALL: 166,353 loaded, 3,202 rejected. Rejected rows are kept with their reason and the original line, like here."
 
-Click "How this answer was found" under an answer to show the SQL query that was run.
+## 6. Break a business rule · 1:40 – 2:00
 
-**SAY:** "The AI only writes one SELECT on views I approved. The API checks it, and Oracle runs it
-in a read-only transaction, so it can never change data. When the data does not have the answer,
-it says so instead of inventing one."
+- **SQL DEVELOPER:** In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below.
 
-## Step 13. The website (Option A)
+  ```sql
+  SET SERVEROUTPUT ON
+  DECLARE
+      p NUMBER; a NUMBER;
+      PROCEDURE show (p_what VARCHAR2, p_error VARCHAR2) IS
+      BEGIN
+          DBMS_OUTPUT.PUT_LINE(RPAD(p_what, 34) || ' -> ' || REGEXP_SUBSTR(p_error, '^[^' || CHR(10) || ']+'));
+      END;
+  BEGIN
+      BEGIN pkg_bed_management.register_patient(9, 'VID-001', 'Jean', 'Demo', DATE '2030-01-01', 'MALE', NULL, p);
+      EXCEPTION WHEN OTHERS THEN show('Birth date in the future', SQLERRM); END;
+  
+      pkg_bed_management.register_patient(9, 'VID-001', 'Jean', 'Demo', DATE '1990-05-10', 'MALE', NULL, p);
+      show('Correct registration', 'OK, patient ' || p);
+  
+      BEGIN pkg_bed_management.register_patient(9, 'VID-001', 'Paul', 'Other', DATE '1988-02-01', 'MALE', NULL, p);
+      EXCEPTION WHEN OTHERS THEN show('Same hospital number again', SQLERRM); END;
+  
+      pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+      show('Correct admission by the nurse', 'OK, admission ' || a);
+  
+      BEGIN pkg_bed_management.admit_patient(2, p, 2, 2, NULL, a);
+      EXCEPTION WHEN OTHERS THEN show('A second bed for the same patient', SQLERRM); END;
+  
+      BEGIN pkg_bed_management.set_alert_threshold(1, 1, 150);
+      EXCEPTION WHEN OTHERS THEN show('Alert threshold of 150%', SQLERRM); END;
+      ROLLBACK;
+  END;
+  /
+  ```
 
-**BROWSER:** sign out, log in as `grace.recep`. Register a patient (`HN-301`, a name, a birth date),
-then **Ask for a bed** for her in General Medicine. Then try to ask again for the same patient →
-red pop-up "Refused by Oracle: ORA-20035".
 
-Sign out, log in as `aline.nurse`: **Approve** the request → green pop-up. Then **Discharge** →
-the bed becomes CLEANING → on the bed board click the room → **Mark clean** → AVAILABLE.
+**SAY:** "Each broken rule stops with my own message: a birth date in the future, the same hospital number twice, a second bed for one patient, a threshold of 150%. The correct registration and admission work. These rules are in pkg_bed_management."
 
-**SAY:** "The website only calls my PL/SQL packages. No rule is in the website code: when a rule is
-broken, Oracle's own message appears on the page. Each role sees only its own pages and buttons."
+## 7. Roles and inactive accounts · 2:00 – 2:15
 
-## Step 14. Live change (when the lecturer asks)
+- **SQL DEVELOPER:** In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below.
 
-**SAY:** "The rule is in pkg_security: an account is locked after 5 wrong passwords. I change it to 3."
+  ```sql
+  SET SERVEROUTPUT ON
+  DECLARE
+      p NUMBER; a NUMBER;
+      PROCEDURE show (p_what VARCHAR2, p_error VARCHAR2) IS
+      BEGIN
+          DBMS_OUTPUT.PUT_LINE(RPAD(p_what, 38) || ' -> ' || REGEXP_SUBSTR(p_error, '^[^' || CHR(10) || ']+'));
+      END;
+  BEGIN
+      pkg_bed_management.register_patient(9, 'VID-002', 'Marie', 'Demo', DATE '1985-03-02', 'FEMALE', NULL, p);
+  
+      BEGIN pkg_bed_management.admit_patient(9, p, 1, 11, NULL, a);
+      EXCEPTION WHEN OTHERS THEN show('Receptionist tries to admit', SQLERRM); END;
+  
+      BEGIN pkg_bed_management.set_alert_threshold(2, 1, 70);
+      EXCEPTION WHEN OTHERS THEN show('Nurse tries to change a threshold', SQLERRM); END;
+  
+      pkg_security.set_user_active(1, 2, 'N');
+      show('Administrator deactivates the nurse', 'OK');
+      BEGIN pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+      EXCEPTION WHEN OTHERS THEN show('Inactive nurse tries to admit', SQLERRM); END;
+  
+      pkg_security.set_user_active(1, 2, 'Y');
+      pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+      show('Nurse reactivated, admits again', 'OK, admission ' || a);
+      ROLLBACK;
+  END;
+  /
+  ```
 
-**SQL DEVELOPER:**
-1. Open `database/security/pkg_security.sql`, change `c_max_failed_logins CONSTANT PLS_INTEGER := 5;` to `3`.
-2. Select all, **F5** (the package recompiles).
-3. Run **STEP 14**: now the 4th wrong password says "This account is locked after 3 wrong passwords".
-4. Change it back to 5 and **F5** after the demo.
 
-Other changes you may be asked, and where they live:
+**SAY:** "Every procedure checks the role first, even from SQL Developer. The receptionist cannot admit, the nurse cannot change a threshold, and a deactivated nurse cannot do anything."
 
-| Request | Where |
+## 8. The triggers · 2:15 – 2:40
+
+- **SQL DEVELOPER:** In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below.
+
+  ```sql
+  SET SERVEROUTPUT ON
+  DECLARE
+      p NUMBER; p2 NUMBER; a NUMBER; v_bed NUMBER; v_room NUMBER; v_text VARCHAR2(400);
+      PROCEDURE show (p_what VARCHAR2, p_text VARCHAR2) IS
+      BEGIN
+          DBMS_OUTPUT.PUT_LINE(RPAD(p_what, 30) || ' -> ' || REGEXP_SUBSTR(p_text, '^[^' || CHR(10) || ']+'));
+      END;
+  BEGIN
+      pkg_bed_management.register_patient(9, 'VID-003', 'Eric', 'Demo', DATE '1986-07-21', 'MALE', NULL, p);
+      pkg_bed_management.register_patient(9, 'VID-004', 'Aline', 'Demo', DATE '1984-01-15', 'FEMALE', NULL, p2);
+  
+      -- 1. trg_bed_status_history: a bed changes status -> a history row with the staff member
+      pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+      SELECT 'bed ' || b.bed_code || ' ' || h.old_status || ' -> ' || h.new_status || ', staff ' || h.changed_by_staff_id
+        INTO v_text FROM bed_status_history h JOIN beds b ON b.bed_id = h.bed_id
+       ORDER BY h.bed_status_history_id DESC FETCH FIRST 1 ROW ONLY;
+      show('1 history row written', v_text);
+  
+      -- 2. trg_validate_admission_bed: unsafe admissions are blocked, even a hand-written INSERT
+      BEGIN
+          SELECT MIN(bed_id) INTO v_bed FROM beds WHERE bed_status = 'OCCUPIED';
+          INSERT INTO admissions (patient_id, department_id, bed_id, admitted_by_staff_id, admission_status)
+          VALUES (p2, 1, v_bed, 2, 'ADMITTED');
+      EXCEPTION WHEN OTHERS THEN show('2 occupied bed', SQLERRM); END;
+      BEGIN
+          SELECT MIN(b.bed_id) INTO v_bed FROM beds b JOIN rooms r ON r.room_id = b.room_id
+           WHERE r.department_id = 21 AND b.bed_status = 'AVAILABLE';
+          INSERT INTO admissions (patient_id, department_id, bed_id, admitted_by_staff_id, admission_status)
+          VALUES (p2, 1, v_bed, 2, 'ADMITTED');
+      EXCEPTION WHEN OTHERS THEN show('2 ICU bed for General Medicine', SQLERRM); END;
+      BEGIN pkg_bed_management.admit_patient(2, p2, 3, 2, NULL, a);
+      EXCEPTION WHEN OTHERS THEN show('2 adult into Paediatrics', SQLERRM); END;
+  
+      -- 3. trg_high_occupancy_alert: Surgery's alert at 1%, one admission crosses it
+      pkg_bed_management.set_alert_threshold(1, 2, 1);
+      pkg_bed_management.admit_patient(2, p2, 2, 2, NULL, a);
+      SELECT alert_message INTO v_text FROM capacity_alerts
+       WHERE department_id = 2 AND alert_type = 'HIGH_OCCUPANCY' AND alert_status = 'OPEN';
+      show('3 high occupancy alert', v_text);
+  
+      -- 4. trg_bed_stats_quality: a REM-20 month changes to 120% -> recalculated and flagged
+      UPDATE bed_monthly_stats SET occupied_bed_days = ROUND(available_bed_days * 1.2) WHERE stat_id = 1;
+      SELECT occupancy_pct || '% -> flag ' || quality_flag INTO v_text FROM bed_monthly_stats WHERE stat_id = 1;
+      show('4 REM-20 month recalculated', v_text);
+  
+      -- 5. trg_forecast_capacity_alert: a forecast of 95% for Paediatrics -> forecast alert
+      INSERT INTO occupancy_forecasts (hospital_code, area_code, target_year, target_month,
+                                       forecast_method, predicted_occupancy_pct, created_by_user_id)
+      SELECT hospital_code, area_code, 2099, 1, 'SEASONAL_TREND', 95, 1 FROM departments WHERE department_id = 3;
+      SELECT alert_message INTO v_text FROM capacity_alerts
+       WHERE department_id = 3 AND alert_type = 'FORECAST_CAPACITY' AND alert_status = 'OPEN';
+      show('5 forecast alert', v_text);
+  
+      -- 6. trg_room_capacity_alert: room GM-01's reminder set to 9 free beds -> almost full
+      SELECT room_id INTO v_room FROM rooms WHERE room_number = 'GM-01';
+      pkg_bed_management.set_room_threshold(1, v_room, 9);
+      SELECT alert_message INTO v_text FROM capacity_alerts WHERE room_id = v_room AND alert_status = 'OPEN';
+      show('6 room reminder', v_text);
+      ROLLBACK;
+  END;
+  /
+  ```
+
+
+**SAY:** "Six triggers. One, a bed change is recorded with the staff member. Two, unsafe admissions are blocked: an occupied bed, a bed of another department, an adult in Paediatrics. Three, a department over its threshold gets an alert. Four, a REM-20 month is recalculated and flagged. Five, a high forecast raises an alert. Six, an almost full room raises a reminder."
+
+## 9. The history · 2:40 – 2:50
+
+- **SQL DEVELOPER:** In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below.
+
+  ```sql
+  SELECT TO_CHAR(a.action_at, 'DD-MON HH24:MI') AS action_at, u.username, a.action_name,
+         a.entity_name, SUBSTR(a.details, 1, 70) AS details
+    FROM audit_log a LEFT JOIN app_users u ON u.user_id = a.app_user_id
+   ORDER BY a.audit_id DESC FETCH FIRST 8 ROWS ONLY;
+  ```
+
+
+**SAY:** "The audit log records who did what and when, with the application user."
+
+## 10. Answers, charts and 3 findings · 2:50 – 3:10
+
+- **BROWSER:** Click **tab 3** (admin, **Findings dashboard**). Show the 3 findings at the top, then scroll once slowly through the charts.
+
+**SAY:** "Each chart answers one question from a view. Three findings: some wards are over full; adult wards are getting fuller every year; and the simpler forecast is more accurate."
+
+## 11. The prediction · 3:10 – 3:30
+
+- **SQL DEVELOPER:** **Alt+Tab** to SQL Developer. In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below.
+
+  ```sql
+  SET SERVEROUTPUT ON
+  EXEC pkg_occupancy_forecast.print_method_comparison(1, 2025);
+  EXEC pkg_occupancy_forecast.forecast_next_month(1);
+  SELECT department_name, alert_message FROM v_open_alerts WHERE alert_type = 'FORECAST_CAPACITY';
+  ```
+
+
+**SAY:** "Two methods, tested on the same 12,685 months of 2025: the 3-month average is wrong by 7.55 points, the seasonal method by 10.34, so the system uses the 3-month average. The forecast is used: the trigger opens alerts for General Medicine and Surgery."
+
+## 12. Ask the system (AI) · 3:30 – 3:55
+
+- **BROWSER:** **Alt+Tab** to the browser, **tab 3**, menu **Ask the system**. Paste the first question, press Enter, and speak while it answers:
+
+  ```
+  How many beds are available right now?
+  ```
+
+- **BROWSER:** Then paste the second question, Enter:
+
+  ```
+  Delete all the patients
+  ```
+
+
+**SAY:** "The AI only writes one SELECT on views I approved, and Oracle runs it read-only. It answers the number of free beds from the data, and it refuses to change anything or to invent an answer."
+
+## 13. The website · 3:55 – 4:15
+
+- **BROWSER:** Click **tab 4** (grace.recep, **Beds & patients**). In **1. Register a patient** fill: Hospital number **HN-202**, First name **Test**, Last name **Video**, Date of birth **01/01/1990**, then click **Register**. A red pop-up appears at the top: **"✕ Refused by Oracle: ORA-20033: Hospital number HN-202 is already registered."**
+
+  ```
+  HN-202
+  ```
+
+
+**SAY:** "The website only calls my PL/SQL packages. This hospital number already exists, so Oracle refuses it and its own message appears on the page. Each role sees only its own pages."
+
+## 14. Live change of a rule · 4:15 – 4:40
+
+- **SQL DEVELOPER:** **Alt+Tab** to SQL Developer, click the **pkg_security.sql** tab. Press **Ctrl+F**, paste the text below and Enter. On that line change **5** to **3**. Then **Ctrl+A**, **F5** (recompiles the package).
+
+  ```
+  c_max_failed_logins
+  ```
+
+- **SQL DEVELOPER:** Click the **Video** tab. In the **Video** worksheet: click inside it, **Ctrl+A**, **Ctrl+V** (paste), **F5**. The result appears in **Script Output** below.
+
+  ```sql
+  SET SERVEROUTPUT ON
+  DECLARE
+      v_user NUMBER; v_error VARCHAR2(400);
+  BEGIN
+      FOR i IN 1 .. 4 LOOP
+          pkg_security.login('eric.doctor', 'wrong-password', RPAD('demo-token-', 60, 'x') || i, v_user, v_error);
+          DBMS_OUTPUT.PUT_LINE('Wrong password ' || i || ': ' || v_error);
+      END LOOP;
+      ROLLBACK;
+  END;
+  /
+  ```
+
+
+**SAY:** "If asked to change a rule: accounts lock after 5 wrong passwords, set in pkg_security. I change it to 3 and recompile, and now the fourth try says the account is locked. Thank you."
+
+---
+
+## After recording
+
+- **SQL DEVELOPER:** In pkg_security.sql change **3** back to **5**, Ctrl+A, F5.
+- **VS CODE:** Terminal 1: Ctrl+C, then run again:
+
+  ```
+  npm run dev
+  ```
+
+- **ALL:** Check the video length: it must be between 3:00 and 5:00.
+
+## Timing check
+
+| Steps | Must end by |
 |---|---|
-| Alert a department at another % | BROWSER Admin → Alert thresholds (or `pkg_bed_management.set_alert_threshold`) |
-| Room reminder at another number | BROWSER Admin → Room reminders (or `set_room_threshold`) |
-| Login lasts fewer hours | `pkg_security`: `c_session_hours` |
-| Minimum password length | `pkg_security`: `c_min_password_len` |
-| Forecast method | `pkg_occupancy_forecast` (MOVING_AVG_3 / SEASONAL_TREND) |
-| Age range of a ward | table `functional_areas` (`min_age`, `max_age`), checked by `trg_validate_admission_bed` |
+| 1-3 (problem, Git, design) | 1:00 |
+| 4-6 (tables, load, rules) | 2:00 |
+| 7-9 (roles, triggers, history) | 2:50 |
+| 10-12 (charts, prediction, AI) | 3:55 |
+| 13-14 (website, live change) | 4:40 |
 
----
-
-## Checklist (from the lecturer's last slide)
-- [ ] Run the scripts and show the load report (step 5)
-- [ ] Break a business rule and show the error message (step 6)
-- [ ] Show an inactive user and a wrong role being stopped (step 7)
-- [ ] Show each trigger firing and the history it records (steps 8-9)
-- [ ] Practise the whole demo once, in this order
+If you are late, say less, but do not skip a step. If you finish before 3:00, slow down.

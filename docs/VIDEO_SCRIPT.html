@@ -1,0 +1,174 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>HBOPAMS demo video script</title><style>
+body{font:15px/1.5 Segoe UI,Arial,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#111}
+h1{margin:0 0 8px} .warn{background:#fef3c7;border:1px solid #f59e0b;padding:8px 12px;border-radius:6px}
+h2{font-size:19px;margin:22px 0 8px} h2.prep{border-bottom:2px solid #ddd;padding-bottom:4px}
+section{border:1px solid #ddd;border-radius:8px;padding:10px 14px;margin:14px 0;break-inside:avoid}
+.num{display:inline-block;background:#111;color:#fff;border-radius:50%;width:28px;height:28px;text-align:center;line-height:28px;font-size:15px}
+.time{float:right;background:#dcfce7;color:#166534;padding:2px 10px;border-radius:12px;font-size:15px}
+.act{margin:6px 0} .where{color:#fff;font-size:12px;font-weight:600;padding:2px 7px;border-radius:4px}
+.code{position:relative;margin:6px 0 10px} pre{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:6px;overflow:auto;font-size:13px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;padding-right:90px}
+.code button{position:absolute;right:8px;top:8px;background:#22c55e;color:#fff;border:0;border-radius:4px;padding:4px 12px;cursor:pointer;font-weight:600}
+.say{background:#eff6ff;border-left:4px solid #1d4ed8;padding:8px 12px;margin-top:8px;font-size:16px}
+code{background:#f1f5f9;padding:1px 4px;border-radius:3px} table{border-collapse:collapse;margin-top:10px} td,th{border:1px solid #ccc;padding:4px 10px}
+@media print{.code button{display:none} body{margin:0}}
+</style></head><body><h1>HBOPAMS demo video script</h1><p class="warn">The whole video must last <b>3:00 – 5:00</b> (otherwise 10/40). Target: <b>4:40</b>. Same 14 steps as the lecturer. Nothing is typed on camera: press <b>Copy</b>, then paste.</p><h2 class="prep">Before you press record (not in the video)</h2><div class="act"><span class="where" style="background:#7c3aed">VS CODE</span> Terminal 1 (website API):</div><div class="code"><button onclick="cp(1,this)">Copy</button><pre id="c1">cd app\api; npm run dev</pre></div><div class="act"><span class="where" style="background:#7c3aed">VS CODE</span> Terminal 2 (website):</div><div class="code"><button onclick="cp(2,this)">Copy</button><pre id="c2">cd app\web; npm run dev</pre></div><div class="act"><span class="where" style="background:#7c3aed">VS CODE</span> Terminal 3 (for step 2). Run all of it, so the result is already on screen when you record:</div><div class="code"><button onclick="cp(3,this)">Copy</button><pre id="c3">cd C:\Users\rukun\project2\PLSQL_2026_2027_1_F
+git fetch origin 20251SEN476_Dushimimana_Rukundo_Bless_FinalProject
+git checkout 20251SEN476_Dushimimana_Rukundo_Bless_FinalProject
+git pull
+cls
+git branch
+git log --date=short --format=&quot;%ad %s&quot; -12</pre></div><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> Connect as <b>HBOPAMS</b>. Open a new empty worksheet and call it <b>Video</b> (this is where you paste). Also open the file <code>database\security\pkg_security.sql</code> in a second tab (step 14). Make the font bigger: Tools &gt; Preferences &gt; Code Editor &gt; Fonts, size 16.</div><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Open 4 tabs, in this order:</div><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Tab 1: your project on GitHub (step 1):</div><div class="code"><button onclick="cp(4,this)">Copy</button><pre id="c4">https://github.com/eliekayitare/PLSQL_2026_2027_1_F/tree/20251SEN476_Dushimimana_Rukundo_Bless_FinalProject/Final_Project</pre></div><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Tab 2: the ER diagram on GitHub (step 3):</div><div class="code"><button onclick="cp(5,this)">Copy</button><pre id="c5">https://github.com/eliekayitare/PLSQL_2026_2027_1_F/blob/20251SEN476_Dushimimana_Rukundo_Bless_FinalProject/Final_Project/docs/erd/ERD.md</pre></div><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Tab 3: http://localhost:5173, sign in <b>data.admin / Admin@2026</b>, open <b>Findings dashboard</b>.</div><div class="code"><button onclick="cp(6,this)">Copy</button><pre id="c6">http://localhost:5173</pre></div><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Tab 4: http://localhost:5173, sign in <b>grace.recep / Recep@2026</b>, open <b>Beds &amp; patients</b>.</div><div class="code"><button onclick="cp(7,this)">Copy</button><pre id="c7">http://localhost:5173</pre></div><div class="act"><span class="where" style="background:#374151">ALL</span> Close Teams, WhatsApp and other pop-ups. Practise once with a stopwatch. Record with OBS or <b>Win+Alt+R</b> (Xbox Game Bar).</div><section><h2><span class="num">1</span> The problem <span class="time">0:00 – 0:20</span></h2><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Start recording on <b>tab 1</b> (GitHub, your Final_Project folder, README visible).</div><div class="say"><b>SAY:</b> “HBOPAMS manages hospital beds and predicts how full wards will be, so patients are not turned away. Four users: receptionist, nurse, doctor and administrator. Real data: Chile&#x27;s REM-20 bed statistics, 169,555 rows from 208 hospitals, 2014 to 2026. Ten business rules and five questions, like which wards were the fullest last year.”</div></section><section><h2><span class="num">2</span> Branch and Git history <span class="time">0:20 – 0:35</span></h2><div class="act"><span class="where" style="background:#7c3aed">VS CODE</span> <b>Alt+Tab</b> to VS Code. The terminal already shows the result of these two commands (you ran them before recording, nothing to type):</div><div class="code"><button onclick="cp(8,this)">Copy</button><pre id="c8">git branch
+git log --date=short --format=&quot;%ad %s&quot; -12</pre></div><div class="say"><b>SAY:</b> “I am on my own branch. Many small commits since November show my progress: tables, data loading, triggers, website, chatbot, login and prediction.”</div></section><section><h2><span class="num">3</span> Database design (ERD on GitHub) <span class="time">0:35 – 1:00</span></h2><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> <b>Alt+Tab</b> to the browser, click <b>tab 2</b> (ERD.md). Show the first diagram, then scroll down to <b>&quot;1. Live bed management&quot;</b> and point at DEPARTMENTS, ROOMS, BEDS, PATIENTS, ADMISSIONS while you speak.</div><div class="say"><b>SAY:</b> “32 tables in three groups. First, the live hospital: a department has rooms, a room contains beds, and a patient gets an admission to one bed. Every bed change is kept in the history, and every user action in the audit log. Second, the REM-20 data: each load is a load run, clean months go to bed monthly stats, bad rows to rejected rows, and the forecasts are stored. Third, the Kaggle data, loaded the same way.”</div></section><section><h2><span class="num">4</span> Prove the tables exist <span class="time">1:00 – 1:15</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below. Scroll to the last result (the one-line summary).</div><div class="code"><button onclick="cp(9,this)">Copy</button><pre id="c9">SELECT t.table_name,
+       COUNT(CASE WHEN c.constraint_type = &#x27;P&#x27; THEN 1 END) AS pk,
+       COUNT(CASE WHEN c.constraint_type = &#x27;R&#x27; THEN 1 END) AS fk,
+       COUNT(CASE WHEN c.constraint_type = &#x27;C&#x27; AND c.constraint_name NOT LIKE &#x27;SYS%&#x27; THEN 1 END) AS chk
+  FROM user_tables t LEFT JOIN user_constraints c ON c.table_name = t.table_name
+ WHERE t.table_name NOT LIKE &#x27;%\_EXT&#x27; ESCAPE &#x27;\&#x27;
+ GROUP BY t.table_name ORDER BY t.table_name;
+
+SELECT (SELECT COUNT(*) FROM user_tables WHERE table_name NOT LIKE &#x27;%\_EXT&#x27; ESCAPE &#x27;\&#x27;) AS tables,
+       (SELECT COUNT(*) FROM user_constraints WHERE constraint_type = &#x27;P&#x27;) AS primary_keys,
+       (SELECT COUNT(*) FROM user_constraints WHERE constraint_type = &#x27;R&#x27;) AS foreign_keys,
+       (SELECT COUNT(*) FROM user_tables t WHERE t.table_name NOT LIKE &#x27;%\_EXT&#x27; ESCAPE &#x27;\&#x27;
+           AND NOT EXISTS (SELECT 1 FROM user_constraints c
+                            WHERE c.table_name = t.table_name AND c.constraint_type = &#x27;P&#x27;)) AS tables_without_pk
+  FROM dual;</pre></div><div class="say"><b>SAY:</b> “32 tables, 32 primary keys, 48 foreign keys, and zero tables without a primary key. The constraints are named pk, fk and ck.”</div></section><section><h2><span class="num">5</span> Load the real data and the load report <span class="time">1:15 – 1:40</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below.</div><div class="code"><button onclick="cp(10,this)">Copy</button><pre id="c10">SET SERVEROUTPUT ON
+SELECT COUNT(*) AS rows_in_csv_file FROM stg_rem20_ext;
+EXEC pkg_rem20_load.print_load_report(1);
+SELECT rejection_reason, DBMS_LOB.SUBSTR(raw_record, 90, 1) AS raw_row_from_the_file
+  FROM rejected_data_rows
+ WHERE load_run_id = (SELECT MAX(load_run_id) FROM data_load_runs WHERE load_status = &#x27;COMPLETED&#x27;)
+   AND rejection_reason NOT LIKE &#x27;Ward not%&#x27;
+ FETCH FIRST 3 ROWS ONLY;</pre></div><div class="say"><b>SAY:</b> “The CSV is read raw through an external table: 169,555 rows. My package pkg_rem20_load cleans it with BULK COLLECT and FORALL: 166,353 loaded, 3,202 rejected. Rejected rows are kept with their reason and the original line, like here.”</div></section><section><h2><span class="num">6</span> Break a business rule <span class="time">1:40 – 2:00</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below.</div><div class="code"><button onclick="cp(11,this)">Copy</button><pre id="c11">SET SERVEROUTPUT ON
+DECLARE
+    p NUMBER; a NUMBER;
+    PROCEDURE show (p_what VARCHAR2, p_error VARCHAR2) IS
+    BEGIN
+        DBMS_OUTPUT.PUT_LINE(RPAD(p_what, 34) || &#x27; -&gt; &#x27; || REGEXP_SUBSTR(p_error, &#x27;^[^&#x27; || CHR(10) || &#x27;]+&#x27;));
+    END;
+BEGIN
+    BEGIN pkg_bed_management.register_patient(9, &#x27;VID-001&#x27;, &#x27;Jean&#x27;, &#x27;Demo&#x27;, DATE &#x27;2030-01-01&#x27;, &#x27;MALE&#x27;, NULL, p);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;Birth date in the future&#x27;, SQLERRM); END;
+
+    pkg_bed_management.register_patient(9, &#x27;VID-001&#x27;, &#x27;Jean&#x27;, &#x27;Demo&#x27;, DATE &#x27;1990-05-10&#x27;, &#x27;MALE&#x27;, NULL, p);
+    show(&#x27;Correct registration&#x27;, &#x27;OK, patient &#x27; || p);
+
+    BEGIN pkg_bed_management.register_patient(9, &#x27;VID-001&#x27;, &#x27;Paul&#x27;, &#x27;Other&#x27;, DATE &#x27;1988-02-01&#x27;, &#x27;MALE&#x27;, NULL, p);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;Same hospital number again&#x27;, SQLERRM); END;
+
+    pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+    show(&#x27;Correct admission by the nurse&#x27;, &#x27;OK, admission &#x27; || a);
+
+    BEGIN pkg_bed_management.admit_patient(2, p, 2, 2, NULL, a);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;A second bed for the same patient&#x27;, SQLERRM); END;
+
+    BEGIN pkg_bed_management.set_alert_threshold(1, 1, 150);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;Alert threshold of 150%&#x27;, SQLERRM); END;
+    ROLLBACK;
+END;
+/</pre></div><div class="say"><b>SAY:</b> “Each broken rule stops with my own message: a birth date in the future, the same hospital number twice, a second bed for one patient, a threshold of 150%. The correct registration and admission work. These rules are in pkg_bed_management.”</div></section><section><h2><span class="num">7</span> Roles and inactive accounts <span class="time">2:00 – 2:15</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below.</div><div class="code"><button onclick="cp(12,this)">Copy</button><pre id="c12">SET SERVEROUTPUT ON
+DECLARE
+    p NUMBER; a NUMBER;
+    PROCEDURE show (p_what VARCHAR2, p_error VARCHAR2) IS
+    BEGIN
+        DBMS_OUTPUT.PUT_LINE(RPAD(p_what, 38) || &#x27; -&gt; &#x27; || REGEXP_SUBSTR(p_error, &#x27;^[^&#x27; || CHR(10) || &#x27;]+&#x27;));
+    END;
+BEGIN
+    pkg_bed_management.register_patient(9, &#x27;VID-002&#x27;, &#x27;Marie&#x27;, &#x27;Demo&#x27;, DATE &#x27;1985-03-02&#x27;, &#x27;FEMALE&#x27;, NULL, p);
+
+    BEGIN pkg_bed_management.admit_patient(9, p, 1, 11, NULL, a);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;Receptionist tries to admit&#x27;, SQLERRM); END;
+
+    BEGIN pkg_bed_management.set_alert_threshold(2, 1, 70);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;Nurse tries to change a threshold&#x27;, SQLERRM); END;
+
+    pkg_security.set_user_active(1, 2, &#x27;N&#x27;);
+    show(&#x27;Administrator deactivates the nurse&#x27;, &#x27;OK&#x27;);
+    BEGIN pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;Inactive nurse tries to admit&#x27;, SQLERRM); END;
+
+    pkg_security.set_user_active(1, 2, &#x27;Y&#x27;);
+    pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+    show(&#x27;Nurse reactivated, admits again&#x27;, &#x27;OK, admission &#x27; || a);
+    ROLLBACK;
+END;
+/</pre></div><div class="say"><b>SAY:</b> “Every procedure checks the role first, even from SQL Developer. The receptionist cannot admit, the nurse cannot change a threshold, and a deactivated nurse cannot do anything.”</div></section><section><h2><span class="num">8</span> The triggers <span class="time">2:15 – 2:40</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below.</div><div class="code"><button onclick="cp(13,this)">Copy</button><pre id="c13">SET SERVEROUTPUT ON
+DECLARE
+    p NUMBER; p2 NUMBER; a NUMBER; v_bed NUMBER; v_room NUMBER; v_text VARCHAR2(400);
+    PROCEDURE show (p_what VARCHAR2, p_text VARCHAR2) IS
+    BEGIN
+        DBMS_OUTPUT.PUT_LINE(RPAD(p_what, 30) || &#x27; -&gt; &#x27; || REGEXP_SUBSTR(p_text, &#x27;^[^&#x27; || CHR(10) || &#x27;]+&#x27;));
+    END;
+BEGIN
+    pkg_bed_management.register_patient(9, &#x27;VID-003&#x27;, &#x27;Eric&#x27;, &#x27;Demo&#x27;, DATE &#x27;1986-07-21&#x27;, &#x27;MALE&#x27;, NULL, p);
+    pkg_bed_management.register_patient(9, &#x27;VID-004&#x27;, &#x27;Aline&#x27;, &#x27;Demo&#x27;, DATE &#x27;1984-01-15&#x27;, &#x27;FEMALE&#x27;, NULL, p2);
+
+    -- 1. trg_bed_status_history: a bed changes status -&gt; a history row with the staff member
+    pkg_bed_management.admit_patient(2, p, 1, 2, NULL, a);
+    SELECT &#x27;bed &#x27; || b.bed_code || &#x27; &#x27; || h.old_status || &#x27; -&gt; &#x27; || h.new_status || &#x27;, staff &#x27; || h.changed_by_staff_id
+      INTO v_text FROM bed_status_history h JOIN beds b ON b.bed_id = h.bed_id
+     ORDER BY h.bed_status_history_id DESC FETCH FIRST 1 ROW ONLY;
+    show(&#x27;1 history row written&#x27;, v_text);
+
+    -- 2. trg_validate_admission_bed: unsafe admissions are blocked, even a hand-written INSERT
+    BEGIN
+        SELECT MIN(bed_id) INTO v_bed FROM beds WHERE bed_status = &#x27;OCCUPIED&#x27;;
+        INSERT INTO admissions (patient_id, department_id, bed_id, admitted_by_staff_id, admission_status)
+        VALUES (p2, 1, v_bed, 2, &#x27;ADMITTED&#x27;);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;2 occupied bed&#x27;, SQLERRM); END;
+    BEGIN
+        SELECT MIN(b.bed_id) INTO v_bed FROM beds b JOIN rooms r ON r.room_id = b.room_id
+         WHERE r.department_id = 21 AND b.bed_status = &#x27;AVAILABLE&#x27;;
+        INSERT INTO admissions (patient_id, department_id, bed_id, admitted_by_staff_id, admission_status)
+        VALUES (p2, 1, v_bed, 2, &#x27;ADMITTED&#x27;);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;2 ICU bed for General Medicine&#x27;, SQLERRM); END;
+    BEGIN pkg_bed_management.admit_patient(2, p2, 3, 2, NULL, a);
+    EXCEPTION WHEN OTHERS THEN show(&#x27;2 adult into Paediatrics&#x27;, SQLERRM); END;
+
+    -- 3. trg_high_occupancy_alert: Surgery&#x27;s alert at 1%, one admission crosses it
+    pkg_bed_management.set_alert_threshold(1, 2, 1);
+    pkg_bed_management.admit_patient(2, p2, 2, 2, NULL, a);
+    SELECT alert_message INTO v_text FROM capacity_alerts
+     WHERE department_id = 2 AND alert_type = &#x27;HIGH_OCCUPANCY&#x27; AND alert_status = &#x27;OPEN&#x27;;
+    show(&#x27;3 high occupancy alert&#x27;, v_text);
+
+    -- 4. trg_bed_stats_quality: a REM-20 month changes to 120% -&gt; recalculated and flagged
+    UPDATE bed_monthly_stats SET occupied_bed_days = ROUND(available_bed_days * 1.2) WHERE stat_id = 1;
+    SELECT occupancy_pct || &#x27;% -&gt; flag &#x27; || quality_flag INTO v_text FROM bed_monthly_stats WHERE stat_id = 1;
+    show(&#x27;4 REM-20 month recalculated&#x27;, v_text);
+
+    -- 5. trg_forecast_capacity_alert: a forecast of 95% for Paediatrics -&gt; forecast alert
+    INSERT INTO occupancy_forecasts (hospital_code, area_code, target_year, target_month,
+                                     forecast_method, predicted_occupancy_pct, created_by_user_id)
+    SELECT hospital_code, area_code, 2099, 1, &#x27;SEASONAL_TREND&#x27;, 95, 1 FROM departments WHERE department_id = 3;
+    SELECT alert_message INTO v_text FROM capacity_alerts
+     WHERE department_id = 3 AND alert_type = &#x27;FORECAST_CAPACITY&#x27; AND alert_status = &#x27;OPEN&#x27;;
+    show(&#x27;5 forecast alert&#x27;, v_text);
+
+    -- 6. trg_room_capacity_alert: room GM-01&#x27;s reminder set to 9 free beds -&gt; almost full
+    SELECT room_id INTO v_room FROM rooms WHERE room_number = &#x27;GM-01&#x27;;
+    pkg_bed_management.set_room_threshold(1, v_room, 9);
+    SELECT alert_message INTO v_text FROM capacity_alerts WHERE room_id = v_room AND alert_status = &#x27;OPEN&#x27;;
+    show(&#x27;6 room reminder&#x27;, v_text);
+    ROLLBACK;
+END;
+/</pre></div><div class="say"><b>SAY:</b> “Six triggers. One, a bed change is recorded with the staff member. Two, unsafe admissions are blocked: an occupied bed, a bed of another department, an adult in Paediatrics. Three, a department over its threshold gets an alert. Four, a REM-20 month is recalculated and flagged. Five, a high forecast raises an alert. Six, an almost full room raises a reminder.”</div></section><section><h2><span class="num">9</span> The history <span class="time">2:40 – 2:50</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below.</div><div class="code"><button onclick="cp(14,this)">Copy</button><pre id="c14">SELECT TO_CHAR(a.action_at, &#x27;DD-MON HH24:MI&#x27;) AS action_at, u.username, a.action_name,
+       a.entity_name, SUBSTR(a.details, 1, 70) AS details
+  FROM audit_log a LEFT JOIN app_users u ON u.user_id = a.app_user_id
+ ORDER BY a.audit_id DESC FETCH FIRST 8 ROWS ONLY;</pre></div><div class="say"><b>SAY:</b> “The audit log records who did what and when, with the application user.”</div></section><section><h2><span class="num">10</span> Answers, charts and 3 findings <span class="time">2:50 – 3:10</span></h2><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Click <b>tab 3</b> (admin, <b>Findings dashboard</b>). Show the 3 findings at the top, then scroll once slowly through the charts.</div><div class="say"><b>SAY:</b> “Each chart answers one question from a view. Three findings: some wards are over full; adult wards are getting fuller every year; and the simpler forecast is more accurate.”</div></section><section><h2><span class="num">11</span> The prediction <span class="time">3:10 – 3:30</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> <b>Alt+Tab</b> to SQL Developer. In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below.</div><div class="code"><button onclick="cp(15,this)">Copy</button><pre id="c15">SET SERVEROUTPUT ON
+EXEC pkg_occupancy_forecast.print_method_comparison(1, 2025);
+EXEC pkg_occupancy_forecast.forecast_next_month(1);
+SELECT department_name, alert_message FROM v_open_alerts WHERE alert_type = &#x27;FORECAST_CAPACITY&#x27;;</pre></div><div class="say"><b>SAY:</b> “Two methods, tested on the same 12,685 months of 2025: the 3-month average is wrong by 7.55 points, the seasonal method by 10.34, so the system uses the 3-month average. The forecast is used: the trigger opens alerts for General Medicine and Surgery.”</div></section><section><h2><span class="num">12</span> Ask the system (AI) <span class="time">3:30 – 3:55</span></h2><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> <b>Alt+Tab</b> to the browser, <b>tab 3</b>, menu <b>Ask the system</b>. Paste the first question, press Enter, and speak while it answers:</div><div class="code"><button onclick="cp(16,this)">Copy</button><pre id="c16">How many beds are available right now?</pre></div><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Then paste the second question, Enter:</div><div class="code"><button onclick="cp(17,this)">Copy</button><pre id="c17">Delete all the patients</pre></div><div class="say"><b>SAY:</b> “The AI only writes one SELECT on views I approved, and Oracle runs it read-only. It answers the number of free beds from the data, and it refuses to change anything or to invent an answer.”</div></section><section><h2><span class="num">13</span> The website <span class="time">3:55 – 4:15</span></h2><div class="act"><span class="where" style="background:#1d4ed8">BROWSER</span> Click <b>tab 4</b> (grace.recep, <b>Beds &amp; patients</b>). In <b>1. Register a patient</b> fill: Hospital number <b>HN-202</b>, First name <b>Test</b>, Last name <b>Video</b>, Date of birth <b>01/01/1990</b>, then click <b>Register</b>. A red pop-up appears at the top: <b>&quot;✕ Refused by Oracle: ORA-20033: Hospital number HN-202 is already registered.&quot;</b></div><div class="code"><button onclick="cp(18,this)">Copy</button><pre id="c18">HN-202</pre></div><div class="say"><b>SAY:</b> “The website only calls my PL/SQL packages. This hospital number already exists, so Oracle refuses it and its own message appears on the page. Each role sees only its own pages.”</div></section><section><h2><span class="num">14</span> Live change of a rule <span class="time">4:15 – 4:40</span></h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> <b>Alt+Tab</b> to SQL Developer, click the <b>pkg_security.sql</b> tab. Press <b>Ctrl+F</b>, paste the text below and Enter. On that line change <b>5</b> to <b>3</b>. Then <b>Ctrl+A</b>, <b>F5</b> (recompiles the package).</div><div class="code"><button onclick="cp(19,this)">Copy</button><pre id="c19">c_max_failed_logins</pre></div><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> Click the <b>Video</b> tab. In the <b>Video</b> worksheet: click inside it, <b>Ctrl+A</b>, <b>Ctrl+V</b> (paste), <b>F5</b>. The result appears in <b>Script Output</b> below.</div><div class="code"><button onclick="cp(20,this)">Copy</button><pre id="c20">SET SERVEROUTPUT ON
+DECLARE
+    v_user NUMBER; v_error VARCHAR2(400);
+BEGIN
+    FOR i IN 1 .. 4 LOOP
+        pkg_security.login(&#x27;eric.doctor&#x27;, &#x27;wrong-password&#x27;, RPAD(&#x27;demo-token-&#x27;, 60, &#x27;x&#x27;) || i, v_user, v_error);
+        DBMS_OUTPUT.PUT_LINE(&#x27;Wrong password &#x27; || i || &#x27;: &#x27; || v_error);
+    END LOOP;
+    ROLLBACK;
+END;
+/</pre></div><div class="say"><b>SAY:</b> “If asked to change a rule: accounts lock after 5 wrong passwords, set in pkg_security. I change it to 3 and recompile, and now the fourth try says the account is locked. Thank you.”</div></section><h2 class="prep">After recording</h2><div class="act"><span class="where" style="background:#b45309">SQL DEVELOPER</span> In pkg_security.sql change <b>3</b> back to <b>5</b>, Ctrl+A, F5.</div><div class="act"><span class="where" style="background:#7c3aed">VS CODE</span> Terminal 1: Ctrl+C, then run again:</div><div class="code"><button onclick="cp(21,this)">Copy</button><pre id="c21">npm run dev</pre></div><div class="act"><span class="where" style="background:#374151">ALL</span> Check the video length: it must be between 3:00 and 5:00.</div><table><tr><th>Steps</th><th>Must end by</th></tr><tr><td>1-3 problem, Git, design</td><td>1:00</td></tr><tr><td>4-6 tables, load, rules</td><td>2:00</td></tr><tr><td>7-9 roles, triggers, history</td><td>2:50</td></tr><tr><td>10-12 charts, prediction, AI</td><td>3:55</td></tr><tr><td>13-14 website, live change</td><td>4:40</td></tr></table><p>If you are late, say less, but do not skip a step. If you finish before 3:00, slow down.</p>
+<script>function cp(i,b){navigator.clipboard.writeText(document.getElementById('c'+i).innerText).then(function(){b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy'},1500)})}</script>
+</body></html>
