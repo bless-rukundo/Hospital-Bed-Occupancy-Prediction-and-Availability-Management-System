@@ -9,6 +9,13 @@ source of truth; every business rule and permission check is enforced in PL/SQL.
 > Prototype only, not a live hospital deployment. Operational records (patients, admissions,
 > beds) are demonstration data. Predictions are estimates and must never delay an emergency admission.
 
+## Demo video
+
+**[Watch the demo video on Google Drive](https://drive.google.com/file/d/1gNBkbC1bejO7Ta4gzJSrg3AIj2GdwYAU/view?usp=sharing)**:
+the 14 demo steps, from the problem and the ER diagram to the triggers, the prediction, the
+website and a live rule change. The commands used are in [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md)
+and [database/tests/demo_video.sql](database/tests/demo_video.sql).
+
 ## Components
 
 | Component | What it does | Status |
