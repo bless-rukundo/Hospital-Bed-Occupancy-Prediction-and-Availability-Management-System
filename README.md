@@ -11,7 +11,7 @@ source of truth; every business rule and permission check is enforced in PL/SQL.
 
 ## Demo video
 
-**[Watch the demo video on Google Drive](https://drive.google.com/file/d/1gNBkbC1bejO7Ta4gzJSrg3AIj2GdwYAU/view?usp=sharing)**:
+**[Watch the demo video on Google Drive](https://drive.google.com/file/d/1b3VTzvdlxQYn8srng4a1etlkR2uKf6dd/view?usp=sharing)**:
 the 14 demo steps, from the problem and the ER diagram to the triggers, the prediction, the
 website and a live rule change. The commands used are in [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md)
 and [database/tests/demo_video.sql](database/tests/demo_video.sql).
